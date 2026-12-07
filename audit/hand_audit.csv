@@ -1,0 +1,1459 @@
+audit_id,sha,date,prefix,subject,n_words,text,pred_bert,p_OTHER_bert,p_FIX_bert,p_STABLE_bert,pred_lr,p_OTHER_lr,p_FIX_lr,p_STABLE_lr,judgment,notes
+1,002dcb3a893627fcedf12692063b80c720869ea5,2026-06-03 07:52:23+00:00,ACPI,ACPI: GTDT: Account for GTDTv3 size when walking the platform timer descriptors,109,"ACPI: GTDT: Account for GTDTv3 size when walking the platform timer descriptors
+
+Since ARMv8.1, the architecture has grown an EL2-private virtual
+timer. This has been described in ACPI since ACPI v6.3 and revision
+3 of the GTDT table.
+
+An aditional structure was added in ACPICA, though in a rather
+bizarre way, and merged in v5.1 as [HASH] (""ACPICA: ACPI 6.3:
+add GTDT Revision 3 support"").
+
+Finally plug the table parsing in GTDT, and correct the parsing of
+the platform timer subtables to account for the expanded size of
+the base table. This also comes with some extra sanitisation of
+the table, in the unlikely case someone got it wrong...",STABLE,0.2833,0.3344,0.3823,OTHER,0.4428,0.2046,0.3526,unsure,maybe a fix
+2,0369a2619c50bab5e9ef33e13f1def0c8aca25e8,2026-07-29 18:56:02+00:00,drm/msm,drm/msm: Remove redundant SIZE_MAX check,15,"drm/msm: Remove redundant SIZE_MAX check
+
+kmalloc() will already fail and return NULL if passed SIZE_MAX.",FIX,0.4053,0.5897,0.005,OTHER,0.5505,0.446,0.0035,not_a_fix,
+3,04a8e286bb2e3a0dc37980a8b7da76da339d1a88,2026-08-11 06:12:48+00:00,ALSA,ALSA: hda/realtek: Add quirk for Acer Predator PH16-71,30,"ALSA: hda/realtek: Add quirk for Acer Predator PH16-71
+
+The Acer Predator PH16-71 (subsystem 0x1025:0x166c) with Realtek ALC245
+codec has a non-functional headset microphone. Adding the
+ALC2XX_FIXUP_HEADSET_MIC quirk resolves the issue.",STABLE,0.0045,0.0045,0.991,STABLE,0.0128,0.0046,0.9826,untagged_fix,
+4,0ae44a20835e5cf37d03a83e70c92e92deda3703,2026-06-30 11:03:53+00:00,fs/namespace,fs/namespace: notify pollers of legacy propagation changes,147,"fs/namespace: notify pollers of legacy propagation changes
+
+Changing mount propagation through the legacy mount API changes
+user-visible mountinfo contents, including the shared: and master:
+optional fields.
+
+The mount_setattr() path already touches the mount namespace after
+change_mnt_propagation(), so pollers of /proc/<pid>/mountinfo are woken
+when the namespace event changes.
+
+The legacy mount --make-* path also changes propagation through
+change_mnt_propagation(), and MOVE_MOUNT_SET_GROUP updates the
+propagation relationship of the target mount. Both paths currently
+return without touching the affected mount namespace.
+
+As a result, userspace polling /proc/<pid>/mountinfo can miss these
+propagation-only changes even though mountinfo has changed.
+
+A simple reproducer that polls /proc/self/mountinfo while changing
+propagation shows the inconsistency.
+
+Before this change:
+
+  legacy MS_SHARED: poll ret=0 revents=0x0
+  mount_setattr MS_SHARED: poll ret=1 revents=0xa
+
+After this change:
+
+  legacy MS_SHARED: poll ret=1 revents=0xa
+  mount_setattr MS_SHARED: poll ret=1 revents=0xa
+
+Fix this by touching the affected mount namespace after successful
+propagation changes in do_change_type() and do_set_group().",STABLE,0.2454,0.3015,0.4531,STABLE,0.0373,0.1092,0.8535,untagged_fix,
+5,0b8d2524716099ea4743fa65bc364f94b3106a31,2026-08-01 15:22:41+00:00,wifi,wifi: mt76: set the EOSP bit in the QoS header of the last released frame,129,"wifi: mt76: set the EOSP bit in the QoS header of the last released frame
+
+When the driver implements .release_buffered_frames, mac80211 leaves the
+U-APSD signalling entirely to the driver: ""In this case it is also
+responsible for setting the EOSP flag in the QoS header of the frames""
+(include/net/mac80211.h). Only IEEE80211_TX_STATUS_EOSP was being set,
+which merely ends the service period inside mac80211, so on air the
+service period was never terminated. Clients that wait for EOSP before
+going back to doze keep the SP open and stop triggering, which stalls all
+downlink traffic for that station.
+
+Set the wire EOSP bit on the last frame of a U-APSD service period.
+EOSP has no meaning for a PS-Poll response, so pass the release reason
+down and leave those frames alone.",FIX,0.0991,0.6618,0.239,FIX,0.2629,0.5806,0.1564,untagged_fix,
+6,0fa13b71c3303cc5fbb75ae215ccf2dec7efe19a,2026-09-18 00:03:34+00:00,netlink,netlink: specs: nlctrl: fix the policy attribute numbering,128,"netlink: specs: nlctrl: fix the policy attribute numbering
+
+mask and pad are declared the wrong way round, giving mask 11 and
+pad 12, while enum netlink_policy_type_attr has
+NL_POLICY_TYPE_ATTR_PAD at 11 and NL_POLICY_TYPE_ATTR_MASK at 12.
+
+The kernel emits the mask for every NLA_POLICY_MASK() attribute, so a
+Python YNL client parsing a policy dump maps it onto pad and throws it
+away - 30 of them in ethtool's policy alone.  In the other direction the
+64-bit alignment padding, which the kernel does emit on architectures
+without efficient unaligned access, is decoded as a u64 mask and blows
+up the whole dump. But those architectures are rare.
+
+The generated C parser is not affected, it keys the attributes off the
+uAPI symbol names rather than off the values the spec derives.",FIX,0.0216,0.9393,0.0391,FIX,0.1298,0.6684,0.2018,untagged_fix,
+7,12da4723b679374ed914dc79f1c33faae212811a,2026-08-03 16:21:11+00:00,selftests/sched_ext,selftests/sched_ext: Make allowed_cpus idle validation race-free,83,"selftests/sched_ext: Make allowed_cpus idle validation race-free
+
+A remotely selected CPU can be re-advertised as idle by an idle-to-idle
+re-pick before the BPF program validates the selection. Checking that
+the selected CPU remains absent from the idle mask is therefore
+inherently racy.
+
+Validate a stable local invariant instead: a CPU executing
+ops.select_cpu() or ops.enqueue() in a non-idle scheduling context must
+not be advertised as idle. Read the idle mask without modifying it and
+also validate selected CPUs against the requested domain and task
+affinity.",FIX,0.2193,0.5732,0.2076,STABLE,0.3709,0.2262,0.4029,untagged_fix,
+8,1a582e6e01744be5a70cdf77fa7ee8f19e6c3a5a,2026-07-31 02:40:22+00:00,mm/damon/core,mm/damon/core: split a fraction of regions when nr_regions exceeds max/2,473,"mm/damon/core: split a fraction of regions when nr_regions exceeds max/2
+
+Patch series ""mm/damon/core: detect internal variation above
+max_nr_regions/2"", v3.
+
+kdamond_split_regions() bails out early when nr_regions is already above
+max_nr_regions / 2.  A large region that picks up new internal variation
+after that point never gets split, so we lose visibility into its hot/cold
+structure.
+
+We hit this with damon-paddr on hugepage workloads and damon-vaddr on
+processes that mmap a large anonymous range.
+
+Example with max_nr_regions == 1500.  A target ends up with 799 small
+hot/cold regions plus one big region (an earlier merge collapsed a
+uniformly-accessed range into a single piece):
+
+H:hot
+C:cold
+
+      r1     r2     r3                 r800
+    HHHHHH|CCCCCC|HHHHHH|...|HHHHHH..........................|
+
+    nr_regions = 800  >  max_nr_regions / 2 = 750
+
+Now a cold subarea shows up inside r800:
+
+      r1     r2     r3                 r800
+    HHHHHH|CCCCCC|HHHHHH|...|HHHHHH........CCCCCC.............|
+
+The small regions can't merge with each other (their access counts
+differ), so budget never frees up.  r800 can't be split because nr_regions
+> max_nr_regions / 2 returns early.  The cold subarea stays invisible.
+
+Patch 1 keeps refining on this path: when nr_regions is above
+max_nr_regions / 2 but still under the maximum, it splits a fraction of
+the regions instead of returning.  The fraction shrinks as the remaining
+budget shrinks, so the count approaches max_nr_regions smoothly.  A
+useless split is undone by the next merge cycle.
+
+Patch 2 adds a KUnit test for the case where nr_regions is already above
+max_nr_regions / 2.
+
+Thanks to SJ for the suggestion to drive the split fraction from the
+remaining budget rather than an age-based filter.
+
+This patch (of 2):
+
+kdamond_split_regions() returns early when nr_regions is above
+max_nr_regions / 2, leaving internal access variation inside a large
+region undetected.
+
+Such a layout is common with damon-paddr on hugepage workloads or
+damon-vaddr on processes with a large anonymous mmap.
+
+For example, with max_nr_regions == 1500, a target may end up with 799
+small alternating-temperature regions plus one large region that absorbed
+a uniformly-accessed range during an earlier merge:
+
+H:hot
+C:cold
+
+      r1     r2     r3                 r800
+    HHHHHH|CCCCCC|HHHHHH|...|HHHHHH..........................|
+
+    nr_regions = 800  >  max_nr_regions / 2 = 750
+
+If a cold subarea later emerges inside r800:
+
+      r1     r2     r3                 r800
+    HHHHHH|CCCCCC|HHHHHH|...|HHHHHH........CCCCCC.............|
+
+The small regions cannot merge with each other (different access counts),
+so the budget stays full.  r800 cannot be split because nr_regions >
+max_nr_regions / 2 causes an early return.  The cold subarea is never
+discovered.
+
+When nr_regions is above max_nr_regions / 2 but still under the maximum,
+split only a fraction of the regions instead of returning.  One region in
+every 'max_nr_regions / budget' regions is split, where budget is the
+remaining room (max_nr_regions - nr_regions), starting from a rotating
+offset so different regions get picked over time.  The fraction shrinks as
+the budget shrinks, so the region count keeps refining while approaching
+max_nr_regions smoothly rather than overshooting it.  An unnecessary split
+is reverted by the next kdamond_merge_regions().",STABLE,0.0157,0.0477,0.9365,OTHER,0.4554,0.2851,0.2595,untagged_fix,
+9,1d3964e29e53b02a7c61ed6d6e4aeccba3275ebc,2026-06-04 21:04:55+00:00,net,net: ethtool: cmis_cdb: hold instance lock for ops locked devices,63,"net: ethtool: cmis_cdb: hold instance lock for ops locked devices
+
+FW module flashing was written so that the flashing happens
+without holding rtnl_lock. This allows flashing multiple modules
+at once. Current drivers can handle that well, but we should
+let drivers depend on the netdev instance lock. Instance lock
+is per netdev, and so is the module so we won't break parallel
+updates.",FIX,0.3985,0.5913,0.0102,FIX,0.2344,0.7511,0.0146,untagged_fix,
+10,1ff864af3cb70f081a4c3ea1ffe9daa8156da4d8,2026-10-11 14:32:44+00:00,usb,usb: host: xhci-tegra: Skip MBOX MSG_ENABLED on Tegra264,38,"usb: host: xhci-tegra: Skip MBOX MSG_ENABLED on Tegra264
+
+Tegra264 XUSB does not use the firmware mailbox handshake to enable
+controller messages (MBOX_CMD_MSG_ENABLED). Add a per-SoC flag and
+short-circuit __tegra_xusb_enable_firmware_messages() so both probe
+and resume avoid sending the command.",STABLE,0.1244,0.0464,0.8291,OTHER,0.7312,0.1219,0.147,not_a_fix,
+11,242ebf4c51148d5202b9c57841082c44c4284082,2026-09-22 11:31:14+00:00,net,net: dsa: mv88e6xxx: check the port when deleting a policy rule,130,"net: dsa: mv88e6xxx: check the port when deleting a policy rule
+
+ETHTOOL_SRXCLSRLDEL removes the policy the location names out of the
+switch-wide IDR without checking which port owns it, then hands it to
+mv88e6xxx_policy_apply() along with the port the request arrived on.
+Deleting another port's rule therefore purges an ATU entry on and clears
+the policy register of the requesting port, while the owning port keeps
+its hardware policy - and, with the software object freed, no longer has
+a location that can be used to remove it.
+
+Initially I thought that we're just able to delete a rule from one port
+using another port as a handle. But if the reading of the code outlined
+above is correct, this is just broken, not a ""feature"" someone could
+depend on.",FIX,0.2537,0.734,0.0123,FIX,0.1536,0.7059,0.1405,not_a_fix,
+12,2543fbb21642f740288e3c292cab03cd611f35a4,2026-05-27 18:18:45+00:00,ACPICA,ACPICA: fix I2C LVR item count in the conversion table,61,"ACPICA: fix I2C LVR item count in the conversion table
+
+For ACPI_RSC_MOVE8, the 'Value' field in struct acpi_rsconvert_info
+is the item count count and not a bit position like for the
+bitflags. Set 'Value' as '1' to fix this.
+
+Conversion still works coincidentally with '0' because
+item_count is not reset between table entries, and the previous
+count value was taking effect.",FIX,0.3227,0.4147,0.2626,FIX,0.1035,0.5005,0.396,untagged_fix,
+13,27f02d851410ece239f4024aae87143ed00f4354,2026-09-11 19:06:22+00:00,KVM,KVM: x86/mmu: Bug the VM if KVM attempts to unsync an upper-level shadow page,125,"KVM: x86/mmu: Bug the VM if KVM attempts to unsync an upper-level shadow page
+
+Bug the VM and skip marking a shadow page unsync if KVM attempts to unsync
+an upper-level shadow page, as marking an upper-level SP unsync is all but
+guaranteed to be far worse than terminating the VM.  E.g. sync_spte()
+(rightly) assumes SPTEs in the SP are leaf SPTEs and so calls drop_spte()
+instead of drop_parent_pte(), which can effectively crash the host via
+when running with CONFIG_BUG_ON_DATA_CORRUPTION=y due to there not being an
+rmap entry for the SPTE.
+
+Simply not marking the SP unsync, i.e. letting the VM continue on, is
+equally dangerous for the guest as it means KVM's shadow MMU is using stale
+information, e.g. could unintentionally corrupt the guest.",STABLE,0.0268,0.1335,0.8397,STABLE,0.2661,0.2037,0.5302,not_a_fix,
+14,2be6ef9b349c883c87b5386e3361b523e2037a9f,2026-09-02 19:30:21+00:00,drm/amdgpu,drm/amdgpu: fix dma_buf leak in UALink exporter cleanup,63,"drm/amdgpu: fix dma_buf leak in UALink exporter cleanup
+
+At export time the driver code always builds a dma_buf for the BO
+which is then shared for local imports.
+During cleanup, if there are no importers, which is true for local imports,
+we never free the dma_buf thus causing the memory leak.
+
+Fix by dropping the dma_buf reference in the no-importers branch as well.",STABLE,0.1074,0.418,0.4746,STABLE,0.1075,0.2988,0.5937,untagged_fix,
+15,2bebf2470af1a72f87754a5c7b21e86af32b9c8f,2026-07-22 14:54:03+00:00,ksmbd,ksmbd: enforce signing required by the session,92,"ksmbd: enforce signing required by the session
+
+SMB2_FLAGS_SIGNED is controlled by the incoming request and only indicates
+that a signature accompanies that request. Do not use it to decide whether a
+signing-required session must authenticate the request.
+
+Reject an unsigned plaintext request before dispatch when the session
+requires signing. Continue to validate signatures on signed requests,
+including when signing is optional. Encrypted requests have already been
+authenticated during decryption.
+
+An OPLOCK_BREAK acknowledgment is a session request and is subject to the
+same signing rule, so do not exclude it from signed-request detection.",STABLE,0.2262,0.0356,0.7382,STABLE,0.2342,0.1169,0.6488,not_a_fix,
+16,2c73cda8908f1275b0ecf81ae540a3bc2a90fc30,2026-08-31 16:40:34+00:00,tools/testing/cxl,tools/testing/cxl: Don't wrap cxl_core's own exported symbols,89,"tools/testing/cxl: Don't wrap cxl_core's own exported symbols
+
+Building cxl_test with LLVM=1 (ld.lld) fails in modpost:
+
+""""""
+  cxl_core: .export_symbol section references '__wrap_...', but it
+  does not seem to be an export symbol
+""""""
+
+cxl_test --wraps 6 symbols that cxl_core both defines and exports.
+GNU ld only wraps undefined references, but ld.lld also redirects
+references to defined symbols, so cxl_core's own EXPORT_SYMBOL entries
+get rewritten to __wrap_* and modpost rejects them.
+
+cxl_core never calls these symbols, so wrap them only in the caller
+modules via LDFLAGS_<module>.o instead of the global ldflags-y.",FIX,0.1254,0.7302,0.1444,FIX,0.1396,0.7214,0.139,not_a_fix,
+17,2ca47eed701b41c2962429c4dfe2134c49f7a1b3,2026-08-05 12:31:55+00:00,scripts/tags.sh,scripts/tags.sh: Add support for rust source files,100,"scripts/tags.sh: Add support for rust source files
+
+When executing the command `make cscope`, the `cscope.files` file
+generated by it includes only filenames with the extensions *.h, *.c,
+*.S and not includes filenames with *.rs extensions.
+
+To fix this, modify the functions `find_arch_sources()`,
+`find_arch_include_sources()`, `find_include_sources()`, and
+`find_other_sources()` so that they can accept an unlimited number of
+filename patterns as parameters for the search. Add the
+`setup_name_pattern()` function to convert these filename pattern
+parameters into a list of parameters that can be passed to the `find`
+utility via the new `pattern` variable.
+[nsc: cleaned-up commit message line breaks and removed cc trailers]",STABLE,0.184,0.2044,0.6116,OTHER,0.7561,0.1197,0.1242,not_a_fix,
+18,2d837b9961ec7ce46d1f1241a88d2b1f57e87f5a,2026-08-15 23:29:57+00:00,io_uring/zcrx,io_uring/zcrx: don't reload skb_shinfo,22,"io_uring/zcrx: don't reload skb_shinfo
+
+Keep skb_shinfo in a local variable so that it doesn't reload it on
+every iteration of the loop.",FIX,0.3858,0.5837,0.0305,FIX,0.4136,0.4652,0.1211,not_a_fix,
+19,3366975818ebff2890d6f712c76acea3d0a81f3b,2026-09-17 15:38:26+00:00,drm/amd/display,drm/amd/display: Remove MALL capabilities from DCN42B bounding box,28,"drm/amd/display: Remove MALL capabilities from DCN42B bounding box
+
+[Why]
+DCN42B has no MALL, but MALL capabilities are non-zero.
+
+[How]
+Zero out MALL capabilities in the dcn42b bounding box.",STABLE,0.2938,0.0232,0.683,OTHER,0.508,0.0928,0.3992,not_a_fix,
+20,3713c74a1b0ad71b416345399d8a706c921cb47f,2026-09-23 12:22:45+00:00,ASoC,ASoC: codecs: cpcap: Fix devm resource leaks across card bind/unbind,113,"ASoC: codecs: cpcap: Fix devm resource leaks across card bind/unbind
+
+The ASoC component .probe/.remove are called on card bind/unbind, but
+component->dev is the underlying platform device. Resources requested
+with devm_*(component->dev, ...) or request_irq() in the component
+.probe are only released when the platform device is removed, not on
+card unbind, leaking on every bind/unbind cycle.
+
+The VAUDIO regulator is a pure hardware resource that only depends on
+the platform device, so acquire it with devm_regulator_get() in the
+platform probe where its devres lifetime matches the device.
+
+The headset/mic-button IRQs genuinely depend on the component, so
+keep them in cpcap_soc_probe() but request them with the non-devm
+request_irq() API and free them explicitly in cpcap_soc_remove().",STABLE,0.0415,0.3295,0.629,FIX,0.2305,0.5215,0.248,untagged_fix,
+21,400696d41b469610a260a6c8a532ccfc977c91fe,2026-08-12 09:36:40+00:00,fs,fs: remove stale inode_insert5() kernel-doc parameter,30,"fs: remove stale inode_insert5() kernel-doc parameter
+
+inode_insert5() no longer has an isnew argument, but its
+kernel-doc still documents one. This triggers a W=1 kernel-doc
+warning.
+
+Remove the stale parameter description.",FIX,0.2264,0.7645,0.009,FIX,0.4608,0.5342,0.005,not_a_fix,
+22,435f359a23152b1185cf3d6acbc8b5383cf38a3d,2026-08-25 22:25:25+00:00,drm/amd/display,drm/amd/display: Fix DCN6 peak bandwidth measurement overshoot,111,"drm/amd/display: Fix DCN6 peak bandwidth measurement overshoot
+
+[Why]
+The out-of-order (peak prefetch) bandwidth probe could report
+bandwidth far above the physical clock ceiling. The data and
+duration counters could latch on different edges of the shared
+stop event, and very short measurement windows amplified refclk
+tick quantization into large relative errors.
+
+[How]
+Add a dedicated counter (2) that generates the single stop event
+both the data counter (1) and duration counter (4) key off of, so
+they always latch on the same edge. Reject samples where the data
+counter overshoots the generator's target, or where the duration
+is too short to trust. Also drop the single-timing-group
+restriction on the peak-BW probe.",STABLE,0.2066,0.0334,0.76,OTHER,0.6461,0.1477,0.2061,untagged_fix,
+23,440b83f5b733ac4e6f6e3f0706bd718879859d9d,2026-10-17 05:03:33+00:00,PCI,PCI: dwc: Correct PCIE_DW_PLAT_EP reference in Kconfig help,38,"PCI: dwc: Correct PCIE_DW_PLAT_EP reference in Kconfig help
+
+The Kconfig help text for PCIE_DW_PLAT_HOST and PCIE_DW_PLAT_EP
+incorrectly refers to PCI_DW_PLAT_EP.
+
+Replace the typo with the correct symbol name, PCIE_DW_PLAT_EP, so the
+help text matches the actual Kconfig option.",FIX,0.0574,0.6912,0.2514,FIX,0.1801,0.7371,0.0828,not_a_fix,
+24,450d2495936614ccf22c7bdf103a956833f084d5,2026-10-13 09:05:34+00:00,platform/x86,platform/x86: uniwill-laptop: Add PCSpecialist Recoil 16 AMD,44,"platform/x86: uniwill-laptop: Add PCSpecialist Recoil 16 AMD
+
+The PCSpecialist Recoil 16 AMD is a rebadged TUXEDO Stellaris 16 Gen7 AMD
+but reports sys_vendor ""PCSpecialist"" and board name ""X6FR57TY"", so the
+existing entry does not match it. Use the Stellaris 16 Gen7 AMD feature
+set.",STABLE,0.2931,0.0641,0.6427,STABLE,0.3809,0.1717,0.4474,not_a_fix,
+25,45640627e3ddc5f4d3a0d08618a596a8c65d48a5,2026-08-07 16:33:41+00:00,Bluetooth,Bluetooth: hci_nokia: validate firmware packet bounds,49,"Bluetooth: hci_nokia: validate firmware packet bounds
+
+nokia_setup_fw() walks a length-prefixed firmware stream and
+decodes HCI command packets from each record.
+
+Check that each record fits in the remaining firmware image, that command
+records contain the HCI command header, and that the payload length is
+covered before submitting the command.",FIX,0.4006,0.5255,0.074,OTHER,0.5806,0.4021,0.0173,not_a_fix,
+26,47386974699370c015feb3fd5c1e7b33f78fa6ae,2026-08-07 19:38:30+00:00,Bluetooth,Bluetooth: hci_qca: Replace HCI_VENDOR_PKT usage with HCI_EV_VENDOR,61,"Bluetooth: hci_qca: Replace HCI_VENDOR_PKT usage with HCI_EV_VENDOR
+
+The macros below have different meanings even though they share the
+same value 0xff:
+
+  HCI_VENDOR_PKT: HCI packet indicator or type
+  HCI_EV_VENDOR:  event code of a VSE
+
+This usage of HCI_VENDOR_PKT is wrongly checking an event code.
+
+Fix by using HCI_EV_VENDOR for event code.
+Also fix warning ""CHECK: Unnecessary parentheses around comparison""
+given by checkpatch.pl.",FIX,0.2551,0.724,0.0209,OTHER,0.7768,0.1928,0.0304,untagged_fix,
+27,475df243ffcad579c9beb6fbd47b1f9ee1045b7c,2026-10-03 20:42:57+00:00,phy,phy: tegra: xusb: Increase timeout for USB2_TRK_COMPLETED polling,64,"phy: tegra: xusb: Increase timeout for USB2_TRK_COMPLETED polling
+
+On Tegra264, the UTMI bias tracking circuit runs at 1 MHz and needs
+more cycles for the biases to settle than on earlier SoCs such as
+Tegra234. The existing timeout is therefore not long enough and can
+cause spurious polling failures during bias pad power-on. Therefore,
+increase the timeout to 200 cycles to support Tegra264 devices",STABLE,0.1343,0.3724,0.4933,STABLE,0.2256,0.1294,0.645,untagged_fix,
+28,47f6311f8f523ed3671611e12f94e0cbb193861b,2026-07-17 13:50:48+00:00,hwmon,hwmon: Add mutex protecting for sbtsi read/write through hwmon,57,"hwmon: Add mutex protecting for sbtsi read/write through hwmon
+
+Add a mutex and take it around SBTSI read/write paths so that only
+one transaction runs at a time. The lock is held only for the
+duration of the bus transfer and associated driver bookkeeping, not
+across blocking work unrelated to SBTSI.
+
+This is a concurrency hardening fix.",FIX,0.3565,0.5179,0.1257,OTHER,0.6268,0.3422,0.031,untagged_fix,
+29,49d0307c55c4f713bf9515e6ef52ed0942cea27d,2026-07-03 21:32:55+00:00,drm/gpuvm,drm/gpuvm: Fix comment to reflect remap operation operand status,50,"drm/gpuvm: Fix comment to reflect remap operation operand status
+
+When a new mapping intersects with an existing GPU VA, but either
+end lies before or beyond the existing VA's edges, then the prev
+and next mapping operations part of a remap will reflect this
+condition by being set to NULL.",FIX,0.402,0.5804,0.0176,FIX,0.3753,0.5051,0.1196,untagged_fix,
+30,4a8ad9828aa4a4bd4324c5b7b2d818f71bf34a9e,2026-10-13 09:03:37+00:00,platform/x86/intel,platform/x86/intel: power-domains: Handle failed init in tpmi_get_power_domain_mask(),122,"platform/x86/intel: power-domains: Handle failed init in tpmi_get_power_domain_mask()
+
+tpmi_init() returns early on CPU models that are not in tpmi_cpu_ids,
+before tpmi_power_domain_mask is allocated. When the driver is built
+in, the exported tpmi_get_power_domain_mask() remains callable after
+the failed init. It returns NULL then only because it indexes the NULL
+array at offset 0 for the zeroed per-CPU data. If cpuhp_setup_state()
+fails, the error path frees the array but leaves the pointer set, so
+the helper would return a pointer into freed memory.
+
+Nothing in the tree calls tpmi_get_power_domain_mask() today, so this
+is hardening rather than a fix for a reachable bug. Return NULL when
+the array was not allocated, and clear the pointer wherever it is
+freed, as the previous patch does for domain_die_map.",FIX,0.0373,0.6159,0.3468,FIX,0.0082,0.5016,0.4901,not_a_fix,
+31,4c1c2d2418c5395bf78b02d885112923e49e7f97,2026-08-07 01:57:12+00:00,mm/mseal,mm/mseal: limit scope of mseal address zero to address zero,125,"mm/mseal: limit scope of mseal address zero to address zero
+
+Commit [HASH] (""binfmt_elf: mseal address zero"") unconditionally
+provided do_mseal() to any internal kernel caller in order to address a
+corner case slated for possible removal.
+
+It also incorrectly attempts to mseal without checking to see whether the
+mapping even succeeded.
+
+Restrict the scope to the corner case by providing mseal_mmap_page_zero()
+which asserts the MMAP_PAGE_ZERO personality.
+
+Avoid unnecessary checks in the start, end range by abstracting the actual
+mseal()'ing to mseal_range() and have mseal_mmap_page_zero() call that
+instead.
+
+Also only try to seal the VMA if we mapped the VMA.  This isn't strictly
+necessary as the operation would error out anyway, but it's useless work
+and could be problematic if me make future changes to mseal semantics.",STABLE,0.0137,0.153,0.8334,STABLE,0.1109,0.1247,0.7645,not_a_fix,
+32,4da7925c124a356fa2dcf45ff4defce19da9e56c,2026-06-09 03:10:20+00:00,tls,tls: Avoid evaluating freed skb in tls_sw_read_sock() loop,121,"tls: Avoid evaluating freed skb in tls_sw_read_sock() loop
+
+tls_sw_read_sock() ends its receive loop with while (skb), but
+the else branch in the body calls consume_skb(skb) before the
+predicate is re-evaluated. A pointer becomes indeterminate when
+the object it points to reaches end-of-lifetime (C2011 6.2.4p2),
+and using an indeterminate value is undefined behavior (Annex
+J.2). The pointer is not dereferenced today -- the predicate
+either exits the loop or skb is overwritten at the top of the
+next iteration -- but any future change that adds a dereference
+between consume_skb() and the predicate would silently introduce
+a use-after-free.
+
+Replace the do/while form with an explicit for(;;) loop so
+termination happens through a break statement rather than
+predicate evaluation of a freed pointer.",FIX,0.2244,0.7382,0.0373,FIX,0.1631,0.7609,0.076,untagged_fix,
+33,4ef75fe998262d129d623289f0b2992654caa575,2026-10-13 13:44:54+00:00,fs/ntfs3,fs/ntfs3: zero newly allocated clusters when the request is smaller than the frame,92,"fs/ntfs3: zero newly allocated clusters when the request is smaller than the frame
+
+For compressed attributes, allocation is rounded up to a whole
+compression frame, so a request covering only part of a frame still
+allocates clst_per_frame clusters. The clusters outside the requested
+range are then allocated but never written by the caller.
+
+Until now 'zero' was set only when allocation had to start before the
+requested VCN. When it started at vcn0 but extended past the end of
+the request, the tail clusters were left holding whatever was
+previously on disk.",FIX,0.244,0.6978,0.0582,FIX,0.2031,0.4513,0.3455,untagged_fix,
+34,521b1587de93650950d59b59b058bf5c24230973,2026-07-28 17:37:55+00:00,nvme,nvme: fix context analysis warning in tcp.c,97,"nvme: fix context analysis warning in tcp.c
+
+After adding Clang context annotations, compiling tcp.c reports the
+following warning while context analysis is enabled:
+
+drivers/nvme/host/tcp.c:2572:24: warning: passing pointer to variable 'list' requires holding mutex 'nvme_tcp_ctrl_mutex'
+	  [-Wthread-safety-pointer]
+2572 |         if (list_empty(&ctrl->list))
+     |                               ^
+
+The above warning is triggered because ctrl->list is guarded with mutex
+nvme_tcp_ctrl_mutex but when list_empty(&ctrl->list) is invoked it
+doesn't acquire nvme_tcp_ctrl_mutex.
+
+Replace list_empty() with list_empty_careful(), which is intended
+for lockless inspection of list heads during teardown when no concurrent
+list modifications are expected. This suppresses the corresponding
+Clang context analysis warning while preserving the existing behavior.",FIX,0.0981,0.8505,0.0515,FIX,0.1596,0.769,0.0715,untagged_fix,
+35,53637d9250df031946e17894dea149cefc4f9b92,2026-09-08 13:10:04+00:00,media,media: em28xx: Fix PAL analog TV colours,39,"media: em28xx: Fix PAL analog TV colours
+
+Red/Blue chroma are swapped on PAL analog TV due to register 0x7A07
+missing in the configuration block for PAL. Copying in the setting for
+composite fixes the issue and everything decodes properly.",FIX,0.1887,0.4942,0.3171,FIX,0.1448,0.6572,0.198,untagged_fix,
+36,546f109fdbbca75684f1041a1193cb910004a289,2026-09-17 13:25:18+00:00,ipv6,ipv6: make IPV6_FREEBIND and IPV6_TRANSPARENT setsockopt lockless,53,"ipv6: make IPV6_FREEBIND and IPV6_TRANSPARENT setsockopt lockless
+
+IPV6_FREEBIND and IPV6_TRANSPARENT still take the socket lock despite
+using inet_assign_bit() to update the flags shared with IP_FREEBIND
+and IP_TRANSPARENT. IPv6 TCP and UDP sockets can already update these
+flags without the lock through the corresponding SOL_IP options.
+
+Move both options to the lockless setsockopt path.",FIX,0.3249,0.6373,0.0378,OTHER,0.5538,0.4198,0.0264,untagged_fix,
+37,5c4923172dae6f4cc97567cf86a08e6f250a641d,2026-07-30 19:48:09+00:00,HID,HID: bpf: Make syscall kfunc flags match the struct_ops set,67,"HID: bpf: Make syscall kfunc flags match the struct_ops set
+
+Update kfunc flags for hid_bpf_syscall_kfunc_ids set to exactly match
+hid_bpf_kfunc_ids set by adding KF_SLEEPABLE flag.
+
+The syscall set omitted the flag because syscall programs are always
+sleepable (the verifier rejects a non-sleepable syscall program).
+
+However the upcoming resolve_btfids change enforces per-kfunc flag
+consistency across BTF ID sets at build time, which is why this change
+is necessary.",FIX,0.2995,0.6567,0.0438,OTHER,0.7864,0.1861,0.0275,untagged_fix,
+38,5f677afc9567f311f34517560d0115cd956b2942,2026-09-09 13:36:50+00:00,dmaengine,dmaengine: xilinx_dma: Extend metadata handling for AXI DMA and MCDMA,178,"dmaengine: xilinx_dma: Extend metadata handling for AXI DMA and MCDMA
+
+xilinx_dma_get_metadata_ptr() returns the AXI DMA APP words from the SOP
+descriptor in both directions. This is wrong for RX, where the hardware
+writes the APP words into the EOF descriptor. It also leaves AXI MCDMA
+without metadata support.
+
+Return the metadata from the SOP descriptor for TX and from the EOF
+descriptor for RX, matching where the hardware reads and writes the
+fields. For AXI DMA, expose the APP words (20 bytes). For AXI MCDMA,
+expose the control sideband, status, and APP fields (28 bytes). On TX
+the control sideband holds TID and TUSER configuration for the outgoing
+stream. On RX the sideband status holds the received TID, TDEST and TUSER
+from the incoming stream. The field layout differs between MM2S and S2MM,
+and the wider payload lets a consumer distinguish the two controllers.
+No in-tree consumer is affected.
+
+Read xlnx,axistream-connected for AXI MCDMA. Attach metadata_ops in
+xilinx_mcdma_prep_slave_sg() when an AXI4-Stream interface is present,
+so MCDMA clients use the metadata API the same way as AXI DMA clients.",FIX,0.4016,0.4079,0.1905,OTHER,0.66,0.1023,0.2377,untagged_fix,
+39,5f882051efabaf19f9b4dbe4b50cee1d250ac19e,2026-09-28 19:48:04+00:00,sched_ext,sched_ext: Fix ops.running/stopping() pairing for proxy-exec donors,181,"sched_ext: Fix ops.running/stopping() pairing for proxy-exec donors
+
+With proxy execution, pick_next_task() can select a blocked task as the
+scheduling context before find_proxy_task() resolves the execution
+context.
+
+From the BPF scheduler perspective, that donor is running while its
+scheduling context drives the lock owner; ops.tick() and other
+accounting must therefore remain enclosed by a matching
+ops.running()/ops.stopping() session.
+
+In this scenario, the session boundaries do not always match physical
+task switches. Keep the ""running"" session open when the same donor
+continues on the same CPU. When proxy execution migrates a donor's
+scheduling context to another CPU, end its running session on the source
+CPU and start a new session on the destination CPU only after proxy
+resolution succeeds. This prevents a failed resolution from exposing a
+provisional ops.running() event.
+
+Track these sessions with a new SCX_TASK_RUN_TRACKED flag. The explicit
+running-state tracking is also required by later donor-based accounting:
+it prevents an EXT owner executing for a non-EXT donor from being
+treated as the active EXT scheduling context when it is dequeued.
+
+This is a preparatory change for enabling proxy execution together with
+sched_ext.",STABLE,0.059,0.4641,0.4769,STABLE,0.1286,0.1919,0.6795,untagged_fix,
+40,66159dccf14dbaa786337a06d8a2c8f71b675c03,2026-08-24 07:32:48+00:00,accel/ivpu,accel/ivpu: Use drm_warn_ratelimited macro,16,"accel/ivpu: Use drm_warn_ratelimited macro
+
+Fix ivpu_warn_ratelimited() to properly use WARN logging level instead
+of an ERROR.",FIX,0.2799,0.6031,0.1169,FIX,0.1061,0.6383,0.2555,untagged_fix,
+41,6b722d1ec0384d2479ae453c994c6546c6093687,2026-08-06 11:29:03+00:00,module,module: Remove unnecessary module::args,64,"module: Remove unnecessary module::args
+
+Historically, various parameter-handling code kept pointers into
+module::args, most notably the charp support. However, in 2009,
+commit [HASH] (""param: fix charp parameters set via sysfs"") changed
+charp parameters to kstrdup() the input string as well. As a result,
+module::args now mostly wastes memory.
+
+The last users that still pointed into module::args have now been cleaned
+up, so remove this data.",FIX,0.4607,0.518,0.0212,OTHER,0.6308,0.3323,0.037,not_a_fix,
+42,6c98fd455ed507f82047816e07d5856db987cacd,2026-09-11 23:42:48+00:00,netlink,netlink: specs: conntrack: describe CTA_HELP_INFO,21,"netlink: specs: conntrack: describe CTA_HELP_INFO
+
+nfnl_cthelper_to_nlattr() seems to output CTA_HELP_INFO but the spec
+doesn't have a definition for it, add one.",FIX,0.402,0.5918,0.0063,FIX,0.4608,0.5024,0.0369,not_a_fix,
+43,6e69419ca6a4bfc3f3445ab139fd07a0e9cf74be,2026-09-23 18:27:50+00:00,isofs,isofs: validate directory records in isofs_read_level3_size(),223,"isofs: validate directory records in isofs_read_level3_size()
+
+isofs_read_level3_size() walks the multi-extent directory records of a
+file and dereferences de->size and de->flags for each one without ever
+checking the record's length byte.  A record with a short length placed
+near the end of a block makes those fixed-field reads run past the
+record, and for a record at the end of the last block of a page, past
+the buffer.
+
+readdir, lookup and the NFS get_parent path have validated every record
+with isofs_dir_record_valid() since commit [HASH] (""isofs:
+validate directory records consistently"").  Do the same here, after
+moving on to the next block when the previous record ended exactly at
+the end of the block or the rest of the block is zero padding, as
+commit [HASH] (""isofs: Fix handling of directories with tight
+blocks"") does for the other two walkers.
+
+The check rejects a record that would run past its block, so the code
+that reassembled such a record from two blocks can no longer run.
+ECMA-119 does not allow directory records to straddle sector
+boundaries, which is what commit [HASH] (""isofs: Drop support of
+directory entries straddling blocks"") relied on when it removed the
+same code from readdir and lookup.  Remove it here too, along with its
+temporary record buffer.
+
+Found by fuzzing fs/isofs in a userspace harness with ASan
+(heap-buffer-overflow reads in de->flags).",STABLE,0.089,0.1749,0.7362,FIX,0.0715,0.5861,0.3424,untagged_fix,
+44,705390bdcf625d7cb573c6d001569b68be0d9755,2026-09-21 06:30:17+00:00,perf llvm,perf llvm: Fix arm64 adrp instruction disassembly mismatch with objdump,95,"perf llvm: Fix arm64 adrp instruction disassembly mismatch with objdump
+
+The operands of 'adrp' instructions parsed by libllvm are currently
+represented as raw immediates rather than the ""address <symbol+offset>""
+format used by objdump. This inconsistency causes arm64_mov__parse()
+to fail when parsing these instructions during post-processing.
+
+Example of the mismatch:
+  Current: adrp  x18, 8014
+  Objdump: adrp  x18, [HASH] <this_cpu_vector>
+
+Fix this by manually extracting the target address from the raw adrp
+instruction via symbol_lookup_callback(). The address is then converted
+to a specific symbol during symbol__disassemble_llvm() and formatted
+to match objdump's output, ensuring compatibility with existing
+parsers.",FIX,0.1105,0.776,0.1135,STABLE,0.1368,0.4031,0.4601,untagged_fix,
+45,7f1de03e31033590279e4f8fc01ddf2c5dcfab51,2026-09-04 23:07:07+00:00,net,net: reduce XMIT_RECURSION_LIMIT under KASAN,450,"net: reduce XMIT_RECURSION_LIMIT under KASAN
+
+Virtual network devices (ipvlan, macvlan, bonding) can enter legitimate
+transmit recursion when combined with packet forwarding configurations
+such as IPVS NAT.  The existing XMIT_RECURSION_LIMIT (8) in
+__dev_queue_xmit() detects and breaks these loops, but the allowed
+depth is too high for KASAN-instrumented kernels: each recursion level
+consumes significantly more stack due to KASAN inline instrumentation,
+and the cumulative usage overflows the kernel stack before the limit
+fires.
+
+On x86_64, CONFIG_KASAN_GENERIC doubles THREAD_SIZE from 16KB to 32KB
+(KASAN_STACK_ORDER=1), but KASAN per-access checks inflate individual
+function frames by roughly 2-3x.  For an ipvlan L3 + IPVS NAT routing
+loop, objdump measurements on a non-KASAN kernel show ~1.4KB of stack
+consumed per recursion level (across 17 functions from __dev_queue_xmit
+through the full IP output path and back).  At KASAN ~2.3x inflation
+factor that becomes ~3.3KB per level.  Eight levels -- the current
+limit -- consume ~26KB plus the initial call chain (~8KB), which
+exceeds the 32KB KASAN stack.  The overflow hits the VMAP_STACK guard
+page and causes a non-recoverable kernel panic (BUG: stack guard page
+was hit).
+
+On non-KASAN kernels the same loop is safely caught by the existing
+limit: the ""Dead loop on virtual device"" message fires and the packet
+is dropped without any stack overflow.
+
+Reduce XMIT_RECURSION_LIMIT to 4 when CONFIG_KASAN is enabled.
+
+The deepest legitimate transmit recursion observed in the kernel
+selftests is 5 levels of __dev_queue_xmit nesting, in VXLAN symmetric
+routing topologies with VRF (vxlan_symmetric, vxlan_asymmetric):
+
+  __dev_queue_xmit(vrf)             depth 1
+    __dev_queue_xmit(vlan-svi)      depth 2
+      __dev_queue_xmit(bridge)      depth 3
+        __dev_queue_xmit(vxlan)     depth 4
+          __dev_queue_xmit(veth)    depth 5
+
+Since the recursion check fires when the counter exceeds the limit
+(strictly greater than), a limit of 4 permits 5 levels of nesting
+while blocking the 6th.  At ~3.3KB per level, five levels consume
+~16.5KB; combined with the ~8KB initial call chain, total usage is
+~24.5KB -- well within the 32KB KASAN stack with ~7.5KB of margin.
+
+A limit of 3 (v2/v3 of this patch) allows only 4 levels, which broke
+the VXLAN symmetric selftests: the 5th __dev_queue_xmit call was
+incorrectly dropped, as reported by Jakub Kicinski and the kernel test
+robot.
+
+The recursion path triggering this is:
+
+  __dev_queue_xmit -> dev_hard_start_xmit -> ipvlan_start_xmit
+  -> ipvlan_queue_xmit -> ipvlan_process_outbound -> ip_local_out
+  -> nf_hook (IPVS) -> ip_vs_in_hook -> ip_vs_nat_xmit -> ip_output
+  -> ip_finish_output2 -> neigh_resolve_output -> __dev_queue_xmit
+
+Tested:
+  - KASAN kernel (6.8.12 x86_64): panic before fix, ""Dead loop""
+    drop after fix (at recursion level 4 instead of 8).
+  - Non-KASAN kernel (6.8.12 x86_64): ""Dead loop"" drop both before
+    and after fix (no behavior change for production kernels).
+  - Measured max __dev_queue_xmit nesting depth via bpftrace in a
+    VXLAN symmetric cross-VLAN topology (VRF + VLAN + bridge + VXLAN +
+    veth underlay): 5 levels, confirming limit=4 is sufficient.",FIX,0.1837,0.5952,0.2211,FIX,0.0302,0.8702,0.0997,untagged_fix,
+46,82d9a2b45b170f0c52ac61e0e3e23f212cd065f0,2026-06-29 14:39:06+00:00,mtd,mtd: nand: ecc-mtk: handle ECC clock enable failures,90,"mtd: nand: ecc-mtk: handle ECC clock enable failures
+
+mtk_ecc_get() gets a reference to the ECC platform device, obtains the
+provider state and then enables the ECC clock before initializing the
+hardware.
+
+The clk_prepare_enable() return value is currently ignored.  If enabling
+the clock fails, the code still touches the ECC registers and returns a
+live ECC handle to the caller.  The provider device reference acquired
+by of_find_device_by_node() is also kept even though the handle setup
+failed.
+
+Propagate the clock enable error and drop the provider device reference
+on that failure path.",STABLE,0.1532,0.3287,0.5182,STABLE,0.1287,0.3273,0.544,untagged_fix,
+47,83cc6d88e37754f6ef3d7ce4a5c335688bab22b8,2026-07-09 16:45:22+00:00,ASoC,ASoC: codecs: max98373: Propagate regcache_sync() errors,33,"ASoC: codecs: max98373: Propagate regcache_sync() errors
+
+regcache_sync() can fail while replaying cached register state after
+resume. max98373_resume() currently ignores that failure and returns
+success.
+
+Propagate the error and restore cache-only/dirty state on failure.",FIX,0.1987,0.7071,0.0942,FIX,0.3304,0.3978,0.2718,untagged_fix,
+48,8421a62085ec2d0be97b17ef66536344f472703e,2026-09-22 11:47:27+00:00,coredump,coredump: parse a snapshot of core_pattern,187,"coredump: parse a snapshot of core_pattern
+
+This is a long-standing problem that I discussed a while back with Jann.
+I didn't care enough about it to really fix it and it's from the
+before-fore-times.
+
+coredump_parse() reads core_pattern directly while it can concurrently
+be modified. So it reads the first byte, figures out what mode is
+wanted, then allocates the number buffer and then consumes the rest of
+the core_pattern string.
+
+Say the sysctl handler updates the core_pattern array byte by byte
+(idiotic but supported). So that can lead to all kinds of insane mixups.
+Say you could transform the old ""|/usr/bin/helper"" and the new
+""/tmp/core.%p"" into a usermodehelper started as ""tmp/core.<pid>"".
+
+So copy what proc_do_uts_string() does and let the handler run
+proc_dostring() on a copy, validate the copy and make it visible beneath
+a spinlock. Then coredump_parse() can take a snapshot under the same
+spinlock and parse a stable copy.
+
+From now on, rejected patterns are never visible and we can drop the
+whole rollback logic. It has the same minor defect that utsname has,
+namely that two writers can race on a non-zero offset. Irrelevant imho.",STABLE,0.165,0.3005,0.5346,STABLE,0.0533,0.1187,0.828,untagged_fix,
+49,842870cdfa33b9191b46484a3264bd5126a90570,2026-07-22 11:47:02+00:00,net,net: Enable BIG TCP with partial GSO,131,"net: Enable BIG TCP with partial GSO
+
+skb_segment is called for partial GSO, when netif_needs_gso returns true
+in validate_xmit_skb. Partial GSO is needed, for example, when
+segmentation of tunneled traffic is offloaded to a NIC that only
+supports inner checksum offload.
+
+Currently, skb_segment clamps the segment length to 65534 bytes, because
+gso_size == 65535 is a special value GSO_BY_FRAGS, and we don't want
+to accidentally assign mss = 65535, as it would fall into the
+GSO_BY_FRAGS check further in the function.
+
+This implementation, however, artificially blocks len > 65534, which is
+possible since the introduction of BIG TCP. To allow bigger lengths and
+avoid resegmentation of BIG TCP packets, store the gso_by_frags flag in
+the beginning and don't use a special value of mss for this purpose
+after mss was modified.",FIX,0.4395,0.5219,0.0386,FIX,0.1333,0.8191,0.0475,untagged_fix,
+50,8535c259c8fb9768cbba38d50273080bf071744b,2026-10-14 04:25:46+00:00,percpu_counter,percpu_counter: annotate lockless read in _limited_add(),186,"percpu_counter: annotate lockless read in _limited_add()
+
+syzbot reports a data race on fbc->count between the lockless read in the
+fast path of __percpu_counter_limited_add() and the locked update in
+percpu_counter_add_batch(), reached via shmem's used_blocks counter: the
+alloc path reads it through percpu_counter_limited_add() while the free
+path updates it through percpu_counter_sub().
+
+Annotate the read rather than change the logic: the lockless read is
+deliberate, only the annotation is missing.  It is an approximation, not a
+conservative bound.  A concurrent flush moves value between fbc->count and
+a per-cpu counter, and other CPUs' locked slow paths add to fbc->count
+too, so a stale low value can let the fast path proceed where the slow
+path would refuse.  The error is bounded by the per-cpu slack (unknown =
+batch * num_online_cpus()).  This is existing behavior, no functional
+change intended.
+
+Read it with data_race(READ_ONCE(fbc->count)): data_race() tells KCSAN the
+race is intended (READ_ONCE() alone still triggers the report, because
+KCSAN reports against watchpoints set up by plain accesses), while
+READ_ONCE() stops the compiler from refetching the value, as in
+percpu_counter_read_positive().  The lock-protected accesses stay plain,
+so future buggy lockless writes are still caught.",FIX,0.1905,0.642,0.1675,STABLE,0.3461,0.2523,0.4016,untagged_fix,
+51,8b40b1d24a6099fe9fac8e207d4cb04ab5e0baae,2026-06-03 12:07:06+00:00,wifi,wifi: mac80211: Fix overread in PREQ frame processing,84,"wifi: mac80211: Fix overread in PREQ frame processing
+
+When the AF flag is enabled, hwmp_preq_frame_process() overreads
+target_addr by 2 bytes. Since this occurs within the socket buffer, it does
+not read across memory boundaries and therefore poses no security risk;
+however, we will fix it as a precaution.
+
+In this fix, a new function mesh_path_parse_request_frame() is established
+to separate the implementation of frame format validation and the check for
+unsupported features. This is intended to facilitate future work when
+implementing the currently unsupported parts.",FIX,0.1128,0.6596,0.2275,FIX,0.1182,0.6693,0.2125,untagged_fix,
+52,8b607d6f54b0049923369abecc9133b3c9fe10ca,2026-09-02 18:53:55+00:00,drm/amd/display,drm/amd/display: Enable HDMI ALLM for Gaming-VRR,109,"drm/amd/display: Enable HDMI ALLM for Gaming-VRR
+
+why:
+HDMI 2.1 Auto Low-Latency Mode (ALLM) lets a Source request the Sink's
+low-latency mode through the HF-VSIF. HDMI 2.1 Section 7.6.6 requires
+that when Gaming-VRR is enabled (VRR_EN=1) and the Sink advertises ALLM
+in the SCDS, the Source shall transmit the HF-VSIF and set ALLM_Mode=1.
+amdgpu never set ALLM_Mode, so this requirement was not met.
+
+how:
+- In update_freesync_state_on_stream(), set ALLM_Mode=1 in the HF-VSIF
+  when Gaming-VRR is active (vrr state ACTIVE_VARIABLE/ACTIVE_FIXED,
+  i.e. VRR_EN=1) and the sink advertises ALLM, per HDMI 2.1 Section
+  7.6.6, and push the updated HF-VSIF (vsp_infopacket) as a stream
+  update.
+- ALLM is driven by the mandatory Gaming-VRR case.",STABLE,0.3158,0.0833,0.601,OTHER,0.5034,0.119,0.3777,untagged_fix,
+53,8b6bdbd77ea03b7fc3bfca873ba66363f2301a45,2026-06-11 07:39:04+00:00,kbuild,kbuild: rust: clean `zerocopy-derive` in `mrproper`,34,"kbuild: rust: clean `zerocopy-derive` in `mrproper`
+
+Just like for the other two Rust proc macros, remove the artifacts in
+`mrproper`.
+
+This should have been part of commit [HASH] (""rust: zerocopy-derive:
+enable support in kbuild"").",FIX,0.4244,0.4771,0.0985,OTHER,0.628,0.1057,0.2663,not_a_fix,
+54,923e1cb4e525bb3d6dd9c72a2821f924794ef570,2026-07-12 08:46:16+00:00,RDMA/hns,RDMA/hns: Compute HEM index in 64-bit in hns_roce_v2_set_hem(),93,"RDMA/hns: Compute HEM index in 64-bit in hns_roce_v2_set_hem()
+
+In hns_roce_v2_set_hem() the HEM address indices are computed from
+i, j and k (the base-chunk_ba_num decomposition of the 32-bit
+table_idx) in 32-bit arithmetic and then assigned to u64 fields.
+The recombined value always equals table_idx and cannot exceed
+U32_MAX, so this is not a reachable overflow and has no user-visible
+impact. Declare i, j and k as u64 so the calculation is done in
+64-bit and the pattern no longer trips static analyzers.
+
+No functional change intended.
+
+Found by Linux Verification Center (linuxtesting.org) with SVACE.",FIX,0.363,0.6175,0.0195,FIX,0.0775,0.8235,0.099,not_a_fix,
+55,9cdfad5dd5529e1700f51feaed5e8a90044d7e35,2026-09-02 12:58:55+00:00,RDMA/srp,RDMA/srp: Fix srp_remove_target(),79,"RDMA/srp: Fix srp_remove_target()
+
+Remove all logical units before disconnecting the transport because one or
+more SCSI commands may be submitted while removing logical units. Remove
+the SCSI host after the transport has been disconnected because the code
+that disconnects the transport needs resources that are freed by the code
+that removes the SCSI host (SCSI host tag set). Remove the srp_rport_get()
+and srp_rport_put() calls because the purpose of these calls was to keep
+the rport until tl_err_work is cancelled.",FIX,0.0092,0.9583,0.0324,OTHER,0.5259,0.3231,0.151,untagged_fix,
+56,9ecdac91ed43d836683d5daa467f4907405420e2,2026-10-07 15:54:45+00:00,drm/amd/display,drm/amd/display: Fix direct scanout alpha on some DRM_FORMATs,61,"drm/amd/display: Fix direct scanout alpha on some DRM_FORMATs
+
+[Why]
+
+DM was declaring it's own list of has_alpha DRM formats to check against
+for enabling alpha blending, when the format->has_alpha already does
+that for us.
+
+The self-declared list missed some has_alpha formats, causing
+direct-scanout planes with such formats to appear opaque.
+
+[How]
+
+Drop the self-declared list, instead use the format->has_alpha field
+directly.",STABLE,0.0947,0.0483,0.857,OTHER,0.4784,0.2371,0.2845,untagged_fix,
+57,a273210687f255b12c2f6baf8f25ff80cdbb29ed,2026-07-26 08:23:13+00:00,RDMA/cxgb4,RDMA/cxgb4: remove dead NULL checks after GFP_NOFAIL allocations,31,"RDMA/cxgb4: remove dead NULL checks after GFP_NOFAIL allocations
+
+alloc_skb() with the __GFP_NOFAIL flag will never return NULL,
+so the subsequent NULL checks and error handling are unreachable
+dead code. Remove them.",FIX,0.222,0.7719,0.0061,OTHER,0.6263,0.3668,0.0069,not_a_fix,
+58,a2a27745350c7f2d142b3248e12fd3ba182f8766,2026-09-17 15:38:28+00:00,drm/amdgpu,drm/amdgpu: reserve root PD fence slots for userq eviction-fence rearm,141,"drm/amdgpu: reserve root PD fence slots for userq eviction-fence rearm
+
+Root cause:
+- In userq restore/rearm, root PD was locked with amdgpu_vm_lock_pd(vm, &exec, 1).
+- Later in the same drm_exec context, amdgpu_evf_mgr_rearm() attaches
+  BOOKKEEP eviction fences to all locked BOs.
+- In this flow, root PD validation/update can also consume move-fence slots,
+  so reserving only +1 at PD lock time is not sufficient under stress.
+
+Fix:
+- Reserve caller-side slots at the actual source by switching to:
+  amdgpu_vm_lock_pd(vm, &exec, TTM_NUM_MOVE_FENCES + 1)
+
+This keeps reservation policy in callers, consistent with Christian Konig
+feedback and with amdgpu_gem_object_open() where callers reserve
+TTM_NUM_MOVE_FENCES + 1 before attaching eviction fences.
+
+Credit:
+- Christian Konig: confirmed fence-slot reservation belongs to callers and
+  asked to investigate why +1 was still not enough.
+- Prike Liang: clarified the initial variant was workaround-only and
+  developed that initial version independently.",STABLE,0.1348,0.0742,0.791,STABLE,0.1263,0.2564,0.6172,untagged_fix,
+59,a5518ad7ef7dc1837258d37ba0a11dcb5d7ecaba,2026-08-10 04:21:50+00:00,LoongArch,LoongArch: KVM: Advertise already-supported capabilities,83,"LoongArch: KVM: Advertise already-supported capabilities
+
+Several LoongArch KVM features are fully implemented but were never
+reported through their standard KVM_CHECK_EXTENSION probes, so userspace
+cannot discover them. Advertise the ones that already work so as to have
+a real consumer:
+
+  - KVM_CAP_VCPU_ATTRIBUTES: per-vCPU device-attribute ioctls are
+    implemented (CPUCFG, PVTIME control); advertise the discovery cap.
+
+  - KVM_CAP_STEAL_TIME: steal time works end-to-end (host-side record
+    plus guest-side paravirt), the probe returns kvm_pvtime_supported().
+
+This doesn't add new functionalities; it only makes existing features
+discoverable via the standard probe.",STABLE,0.4328,0.039,0.5282,OTHER,0.5131,0.0309,0.4561,untagged_fix,
+60,a76c24eb1f10366f128c621f876c20a13ae53489,2026-05-22 15:55:55+00:00,soc,soc: ti: knav_qmss: Remove remaining redundant ENOMEM printks,42,"soc: ti: knav_qmss: Remove remaining redundant ENOMEM printks
+
+Commit [HASH] (""soc: ti: knav_qmss: Remove ENOMEM printks"")
+removed redundant dev_err() calls after allocation failures in
+knav_queue_setup_regions, knav_queue_init_qmgrs and
+knav_queue_init_pdsps, but missed three further instances in
+knav_pool_create, knav_queue_setup_region and knav_setup_queue_range.
+
+Remove the missed instances.",FIX,0.1145,0.8625,0.023,FIX,0.2408,0.7139,0.0453,not_a_fix,
+61,add8469b3e0031a2e0243dd0d18c555cac8b7eea,2026-08-14 01:26:40+00:00,xhci,xhci: fix frame id calculation and checks for isoc URBs,162,"xhci: fix frame id calculation and checks for isoc URBs
+
+Check if the expected frame IDs for a isochronous URB submitted
+mid stream is within the valid frame time window that xHC controller
+is capable of queuing TDs.
+
+The range only needs to be checked once per URB as the isoc TDs of an
+URB are queued in one go with spinlock held and interrupts disabled.
+
+Calculate the valid frame window start and end frame id in frames
+instead of microframes to better match how xhci specification
+section 4.11.2.5 does it.
+
+Don't add frame id gaps or change scheduling to SIA mid stream if
+the start frame is outside the valid frame winow.
+Only print a debug message.
+Some devices can't handle gaps in isochronous transfers.
+
+Calculate a valid start frame for the first URB of a stream, and
+align it to a full frame, or to interval start if interval is longer
+than a frame
+
+Set urb->start_frame value for every URB",STABLE,0.0354,0.0944,0.8702,OTHER,0.5313,0.102,0.3667,untagged_fix,
+62,aff152a02481c044ea5f52b08e16cc4fca893e64,2026-05-21 11:07:52+00:00,ASoC,ASoC: SOF: ipc4-control: Use local copy of IPC message for sending,123,"ASoC: SOF: ipc4-control: Use local copy of IPC message for sending
+
+If a kcontrol update comes to a control right at the same time when the
+PCM containing the control is started up then there is a small window when
+a race can happen:
+while the widget is set up the swidget->setup_mutex is taken in topology
+level and if the control update comes at this point, it will be stopped
+within sof_ipc4_set_get_kcontrol_data() with the mutex and it will be
+blocked until the swidget setup is done, which will clear the control's
+IPC message payload.
+
+To avoid such race, use local copy of the template IPC message instead of
+the template directly. This will ensure data integrity in case of
+concurrent updates during initialization.",FIX,0.3233,0.4787,0.198,STABLE,0.2454,0.2523,0.5023,untagged_fix,
+63,b18f0f8334e6d7e4ed4baf1f404658537659cb57,2026-09-07 16:36:32+00:00,btrfs,btrfs: tree-checker: validate parent field for inode extref items,47,"btrfs: tree-checker: validate parent field for inode extref items
+
+For a subvolume tree, the parent field of an inode extref item corresponds
+to an inode number, and that must always be within the range:
+
+   [ BTRFS_FIRST_FREE_OBJECTID (256), BTRFS_LAST_FREE_OBJECTID (-256) ]
+
+Add a check for that in check_inode_extref().",STABLE,0.279,0.0277,0.6933,STABLE,0.3993,0.0503,0.5504,not_a_fix,
+64,b21d9bf627dd4162dd485f5f8d7d0fbdd71a175e,2026-07-09 09:08:14+00:00,RDMA/ionic,RDMA/ionic: Remove duplicate IONIC_SPEC_HIGH definition,14,"RDMA/ionic: Remove duplicate IONIC_SPEC_HIGH definition
+
+The macro IONIC_SPEC_HIGH is defined twice - remove it.",FIX,0.2327,0.763,0.0043,FIX,0.1949,0.8038,0.0013,not_a_fix,
+65,b38f9b6ffdfc86d5aff36881d9e8028c79bc98c9,2026-07-28 23:17:33+00:00,drm/amdkfd,drm/amdkfd: Fix signal reset event,91,"drm/amdkfd: Fix signal reset event
+
+When a mode reset happens, driver needs to notify the process on that
+GPU a reset event is happening. The existing code assumes the process is
+using the GPU that is getting mode reset, which is not always true. For
+example, on a 8G system, the process may be only using GPU 0~4 but a
+mode 2 reset is resetting the all 8 GPUs connected by XGMI. Trying to
+find a process on GPU 5~7 will fail, which is fine and should skip the
+event signal.",STABLE,0.2597,0.281,0.4593,FIX,0.1781,0.6835,0.1385,untagged_fix,
+66,bae85cd758fe30b3837c6dcfc0572db34aecea45,2026-07-07 18:24:43+00:00,KVM,KVM: selftests: Initialize the default/global pRNG during kvm_selftest_init(),44,"KVM: selftests: Initialize the default/global pRNG during kvm_selftest_init()
+
+Initialize the default kvm_rng during selftest initialization so that the
+pRNG can be used by tests before creating a VM.  As pointed out by Sashiko,
+failure to actually initialize the generate makes it decidedly not random.",FIX,0.4162,0.5387,0.0451,OTHER,0.4994,0.4412,0.0594,not_a_fix,
+67,c016587866e573fa8dff50c3bdae9734c4418099,2026-09-03 13:42:32+00:00,pinctrl,pinctrl: intel: Try to retrieve driver data for pure platform drivers,99,"pinctrl: intel: Try to retrieve driver data for pure platform drivers
+
+The Denverton pinctrl device can be instantiated by the Intel LPC
+driver as an MFD platform device named ""denverton-pinctrl"".
+
+On affected systems the platform device does not carry the INTC3000
+ACPI match data itself. As a result, intel_pinctrl_probe_by_hid()
+fails to obtain the SoC data using device_get_match_data() and
+returns -ENODATA.
+
+This might be also true for other platforms that can be enumerated
+by ACPI _HID. Fix the above by trying the pure platform driver data
+in case the firmware node is not set or doesn't carry the necessary
+information.",FIX,0.0922,0.5895,0.3183,STABLE,0.3,0.3496,0.3504,not_a_fix,
+68,c0a10d0e0e0d35361d2c81e1192db66ba726475d,2026-10-08 06:47:06+00:00,ALSA,ALSA: pcm: Fix TOCTOU state overwrite in snd_pcm_drop(),98,"ALSA: pcm: Fix TOCTOU state overwrite in snd_pcm_drop()
+
+snd_pcm_drop() checks the current state at the beginning, and bails
+out if it's in an invalid state (OPEN or DISCONNECTED).  However,
+since the check is done before the PCM stream lock, this can lead to a
+Time-of-Check to Time-of-Use (TOCTOU) race against the other forcible
+state change like the device disconnection like below:
+
+  CPU 0				CPU 1
+  -----				-----
+  snd_pcm_drop()
+    runtime->state check
+				snd_pcm_dev_disconnect()
+				guard(pcm_stream_lock_irq)
+				runtime->state = SNDRV_PCM_STATE_DISCONNECTED
+    guard(pcm_stream_lock_irq)
+    snd_pcm_stop(SNDRV_PCM_STATE_SETUP) <== inconsistent state
+
+For avoiding the inconsistent state change, this patch moves the
+runtime state check inside the stream lock guard.",STABLE,0.012,0.0888,0.8991,STABLE,0.038,0.0973,0.8647,untagged_fix,
+69,c396c883a9a8e3bda361d6463a9805427e3b170d,2026-10-01 15:31:17+00:00,drm/amd/display,drm/amd/display: Skip HDMI FRL status polling while link is down,96,"drm/amd/display: Skip HDMI FRL status polling while link is down
+
+[WHY]
+Hotplugging an HDMI FRL sink can wedge DMCUB when a poll-driven retrain
+lands on a link whose PHY has just been torn down. The status polling
+path can program PHY EQ on the disabled PHY, after which the sink SCDC
+reads back version 0 and the display fails to light up.
+
+[HOW]
+Skip FRL status polling unless the link is actively driving a stream.
+The check runs under dc_lock, so it is serialized with link detection
+and modesets while the PHY is being torn down.",STABLE,0.1944,0.0317,0.7739,OTHER,0.4722,0.2317,0.2961,untagged_fix,
+70,c8459ee2fef502d6ef6c063751c33d9ac7943eab,2026-06-10 15:28:40+00:00,sctp,sctp: Unwind address notifier registration on failure,49,"sctp: Unwind address notifier registration on failure
+
+sctp_v4_add_protocol() and sctp_v6_add_protocol() register their
+address notifiers before registering the SCTP protocol handlers. If
+protocol registration fails, the functions return without unregistering
+the notifiers.
+
+Unregister the notifiers on the protocol registration failure paths.
+Also propagate notifier registration failures instead of ignoring them.",FIX,0.207,0.7057,0.0873,FIX,0.2671,0.3824,0.3505,untagged_fix,
+71,c847704619da45d5a161887afcfc3701ae18f971,2026-05-28 11:05:53+00:00,KVM,KVM: selftests: Fix pre_fault_memory_test to run on s390,35,"KVM: selftests: Fix pre_fault_memory_test to run on s390
+
+Add a missing #include <ucall_common.h> which is needed and otherwise
+not included on s390.
+
+Remove the assertion  vcpu->run->exit_reason == KVM_EXIT_IO  since it
+is x86-specific and redundant anyway.",FIX,0.1144,0.8707,0.0149,FIX,0.2746,0.6762,0.0492,untagged_fix,
+72,caaf6ccaec2744aa7ec82f78b05b316d9a8d1857,2026-06-02 07:49:46+00:00,arm64,arm64: dts: amlogic: t7: Fix missing required reset property,29,"arm64: dts: amlogic: t7: Fix missing required reset property
+
+CHECK_DTBS shows missing reset required property in T7 DTBS.
+A new CHECK_DTBS with this patch does not show this anymore.",FIX,0.3762,0.6131,0.0107,FIX,0.3081,0.6095,0.0825,untagged_fix,
+73,cb776a03a53429aa59e25a8cbc3d1a48bd11afdb,2026-07-22 13:07:58+00:00,iommu/qcom,iommu/qcom: Enable clocks before hardware access in qcom_iommu_ctx_probe(),85,"iommu/qcom: Enable clocks before hardware access in qcom_iommu_ctx_probe()
+
+qcom_iommu_ctx_probe() reads and writes the CB_FSR register to clear any
+stale IRQ left by the bootloader. This happens during
+devm_of_platform_populate() which is called from the parent device's
+probe before any pm_runtime_get(). The parent's clocks (iface, bus, tbu)
+are therefore not guaranteed to be on, making the register access
+unreliable on rebind or after a suspend cycle.
+
+Use pm_runtime_resume_and_get() on the parent device to ensure clocks
+are enabled before the register access, and release the reference
+immediately after.",FIX,0.0994,0.519,0.3816,FIX,0.1115,0.5037,0.3848,untagged_fix,
+74,cbe408dba581755ad1279a487ec786d8927d778d,2026-07-01 15:15:19+00:00,drm/amdgpu/vce,drm/amdgpu/vce: fix integer overflow in image size,73,"drm/amdgpu/vce: fix integer overflow in image size
+
+Fix a security vulnerability where malicious VCE command streams
+with oversized dimensions (e.g. 65536×65536) cause 32-bit integer
+overflow, wrapping the calculated buffer size to 0. This bypasses
+validation and allows GPU firmware to perform out-of-bound memory
+access.
+
+The fix uses 64-bit arithmetic to detect overflow and rejects
+invalid dimensions before they reach the hardware.
+
+V2: remove redundant check
+V3: modify max height value
+V4: remove size64",STABLE,0.0517,0.1463,0.802,FIX,0.059,0.4786,0.4624,untagged_fix,
+75,ce12a39bed483008683438962b3a605374e6f803,2026-07-28 08:50:16+00:00,exfat,exfat: free new directory cluster if zeroing fails,44,"exfat: free new directory cluster if zeroing fails
+
+exfat_alloc_new_dir() allocates a cluster for a new directory before
+zeroing it.  If exfat_zeroed_cluster() fails, the function returns the
+error but leaves the allocated cluster in use.
+
+Free the newly allocated cluster before returning the zeroing error.",FIX,0.0351,0.5471,0.4178,FIX,0.1857,0.4714,0.3429,untagged_fix,
+76,cf85f810f911234a06a4ef2439e8694b93b717fc,2026-08-17 18:02:07+00:00,net,net: psp: use psp_dev_is_registered() in psp_assoc_free(),95,"net: psp: use psp_dev_is_registered() in psp_assoc_free()
+
+No functional changes.
+
+In code paths that use a psp_dev reference that wasn't obtained from
+the psp_devs xarray, e.g. not via psp_device_get_and_lock(), there is
+no guarantee that the psp_dev has not been unregistered. The check
+here is correct, but it doesn't match other code paths that use
+psp_dev_is_registered().
+
+Commit [HASH] (""net: psp: check for device unregister when
+creating assoc"") is an example of a fix that adds a check for this
+after locking a psp_dev. if (psp_dev_is_registered(psd)) vs if
+(psd->ops) makes it clear what we are really checking for.",FIX,0.3772,0.4929,0.1299,FIX,0.1137,0.8204,0.0659,not_a_fix,
+77,d0ec95a8a4e79f2fd6063fc8932415db8c227689,2026-09-02 09:09:01+00:00,hv_netvsc,hv_netvsc: Advertise the SR-IOV capability for CoCo VMs,304,"hv_netvsc: Advertise the SR-IOV capability for CoCo VMs
+
+This basically reverts the Feb 2021 change:
+commit [HASH] (""hv_netvsc: Restrict configurations on isolated guests"")
+
+In Feb 2021, PCI device assignment for CoCo VMs on Hyper-V was not
+supported: if the host offered a PCI VF NIC device to the VM, the VM
+couldn't handle it properly, so the 2021 commit was made to tell the host
+""I'm unable to handle SR-IOV NICs, so please don't offer a VF to me"".
+If the host offers a VF NIC to the VM anyway, the change to
+netvsc_receive_inband() ignores the VF NIC.
+
+Since Mar 2023, the VM is able to support PCI device assignment due to
+commit [HASH] (""PCI: hv: Enable PCI pass-thru devices in Confidential VMs"")
+and related commits, so hv_netvsc can functionally work with a VF NIC, but
+we haven't advertised the SR-IOV capability because the MANA NIC driver
+(drivers/net/ethernet/microsoft/mana/) hadn't been hardened, so a
+malicious MANA NIC might be able to attack the VM.
+
+Recently, we have finished hardening the MANA driver, so we can safely
+use the MANA NIC in a CoCo VM now. Note: currently the MANA driver in a
+CoCo VM still uses bounce buffering (i.e. shared decrypted memory)
+for DMA. In the future, it will be able to use private encrypted
+memory for DMA with the help of TDISP.
+
+Now, advertises the SR-IOV capability for CoCo VMs.
+
+Note: for MANA to work properly for CoCo VMs, the following earlier
+commits are also required:
+commit [HASH] (""net: mana: Validate the packet length reported by the NIC"")
+commit [HASH] (""net: mana: Sync page pool RX frags for CPU"")
+
+Note: the host might offer a VF NIC device that's not MANA -- in that
+case, if the corresponding VF NIC driver isn't hardened for CoCo VMs,
+the driver should be blacklisted in CoCo VMs.",STABLE,0.2304,0.3537,0.4159,OTHER,0.5853,0.1854,0.2293,untagged_fix,
+78,d13d5d299c11b7bd3362d5692c56225d9e176664,2026-07-18 19:37:38+00:00,wifi,wifi: iwlwifi: validate SEC_RT TLV minimum size,32,"wifi: iwlwifi: validate SEC_RT TLV minimum size
+
+Reject firmware section TLVs that are shorter than the offset field
+before subtracting sizeof(offset) from the section size.
+
+This prevents size underflow for malformed TLVs.",FIX,0.3076,0.4524,0.24,OTHER,0.488,0.3487,0.1633,not_a_fix,
+79,d1c9f40f764ed2a91d2903c25d1962cf43afef89,2026-05-30 07:41:48+00:00,media,media: iris: optimize COMV buffer allocation for VPU3x and VPU4x,168,"media: iris: optimize COMV buffer allocation for VPU3x and VPU4x
+
+The existing iris_vpu_dec_comv_size() used VIDEO_MAX_FRAME (32) as
+num_comv count unconditionally when calculating the co-located motion
+vector (COMV) buffer size. This resulted in an oversized COMV buffer
+allocation throughout decode session, wasting memory regardless of
+actual number of buffers required.
+
+For VPU3x and VPU4x platforms, introduce iris_vpu3x_4x_dec_comv_size() to
+replace iris_vpu_dec_comv_size(). These derive num_comv dynamically, it
+uses inst->fw_min_count once the firmware has reported its buffer
+requirements, and fallback to output count during initialization before
+firmware has communicated its requirements. This aligns the COMV buffer
+size to the actual count needed rather than always allocating with fixed
+VIDEO_MAX_FRAME value.
+
+Additionally, during iris_vdec_inst_init(), fw_min_count was initialized
+to MIN_BUFFERS instead of 0. This masked the fallback logic and caused the
+COMV size calculation to use MIN_BUFFERS even before firmware had reported
+its actual requirements. Fix this by initializing fw_min_count to 0.
+
+During testing of 1080p AVC, it reduces the COMV buffer size from 32.89MB
+to 6.16MB per decode session, significantly reducing memory consumption.",STABLE,0.3119,0.1015,0.5866,STABLE,0.1217,0.2656,0.6127,untagged_fix,
+80,d1fa82ef992bc18850d27bc0bdc7a5cd0821d7b3,2026-09-23 10:38:36+00:00,RDMA/multicast,RDMA/multicast: Fix rb-tree corruption on MGID reassignment in join_handler,144,"RDMA/multicast: Fix rb-tree corruption on MGID reassignment in join_handler
+
+When the SA assigns a wildcard (mgid0) join a concrete MGID that already
+has a group in the port table, join_handler() erases the group from the
+tree and calls mcast_insert() with allow_duplicates=false.  mcast_insert()
+then finds the existing group and returns it without re-inserting, but
+join_handler() discards the return value, leaving the group erased yet
+still alive.
+
+When the orphaned group's refcount later drops to zero, release_group()
+calls rb_erase() on the node that is no longer in the tree, corrupting
+the rb-tree (a stale parent pointer causes a valid subtree link to be
+overwritten with NULL).
+
+Clear the node with RB_CLEAR_NODE() after the erase in join_handler() so
+release_group() can detect via RB_EMPTY_NODE() that it is already out of
+the tree and skip the second erase.  A successful re-insert by
+mcast_insert() restores the in-tree state via rb_link_node().",FIX,0.0055,0.6839,0.3107,STABLE,0.0111,0.1302,0.8587,untagged_fix,
+81,d4be5f6f9094c7c7e96b2fef6d030e23ce9211f3,2026-06-27 22:44:12+00:00,net,net: dsa: Fix skb ownership in taggers,223,"net: dsa: Fix skb ownership in taggers
+
+The tag_8021q.c tagger calls vlan_insert_tag() in dsa_8021q_xmit().
+vlan_insert_tag() will consume the skb with kfree_skb() on failure
+and return NULL.
+
+When NULL is returned as error code to ->xmit() in dsa_user_xmit()
+it will free the same skb again leading to a double-free.
+
+The idea of dsa_user_xmit() and dsa_switch_rcv() dropping the skb
+they held before the call to ->xmit() and ->rcv() is conceptually
+wrong: the pattern elsewhere in the networking code is that consumers
+drop their skb:s on failure.
+
+Modify the ->xmit() and ->rcv() call sites to not drop the SKB if
+the taggers return NULL from any of these calls. Move those drops into
+the taggers so every callback error path that retains ownership consumes
+the skb before returning NULL.
+
+Keep the existing helper ownership rules: VLAN insertion helpers already
+free on failure (this is the case in tag_8021q.c), while deferred
+transmit paths either transfer the skb reference to worker context or
+hold a worker reference with skb_get() and drop the caller's reference.
+
+For SJA1105 meta RX, transfer the buffered stampable skb under the meta
+lock and return NULL while the skb is waiting for its meta frame: the
+skb is not dropped in this case.
+
+NOTICE: Backporting patches to taggers (e.g. for stable kernels) after
+this point cannot be mechanical or they will introduce double
+kfree_skb().",FIX,0.0106,0.9385,0.0509,FIX,0.0358,0.807,0.1572,untagged_fix,
+82,d785f7d92f197b72d496bbcf54a160cd54f00263,2026-09-02 14:01:51+00:00,dlm,dlm: fix buffer overflow from negative len in dlm_search_rsb_tree,94,"dlm: fix buffer overflow from negative len in dlm_search_rsb_tree
+
+commit [HASH] (""dlm: validate length in dlm_search_rsb_tree"")
+only checks for len > DLM_RESNAME_MAXLEN, which does not catch negative
+values. While the input 'len' can be negative and a negative int passed
+to memcpy() is implicitly converted to a large size_t, causing a stack
+buffer overflow on the key[] array.
+
+Fix this by changing the 'len' parameter type from int to unsigned int.
+This ensures negative values from callers are implicitly converted to
+large unsigned values that are caught by the existing
+len > DLM_RESNAME_MAXLEN check.",STABLE,0.0129,0.419,0.5682,FIX,0.0143,0.7604,0.2253,untagged_fix,
+83,daf55a381dca9bda12cc8c3a47605698f2d560e9,2026-08-05 15:24:06+00:00,ALSA,ALSA: hda/realtek: Add mute LED support for HP Pavilion 15-eh2xxx,50,"ALSA: hda/realtek: Add mute LED support for HP Pavilion 15-eh2xxx
+
+Add the subsystem ID 103c:8a0e to the ALC287 HP GPIO LED quirk
+table so the mute LED follows the speaker mute state.
+
+Tested on HP Pavilion Laptop 15-eh2xxx with ALC287 codec.
+The mute LED now follows the speaker mute state.",STABLE,0.0073,0.0035,0.9892,STABLE,0.1407,0.0186,0.8407,not_a_fix,
+84,ddbf084a77740dcb8f46fcd3625d9310d47e197a,2026-09-10 11:38:41+00:00,mmc,mmc: rtsx_usb_sdmmc: start card power-up at 3.3V,118,"mmc: rtsx_usb_sdmmc: start card power-up at 3.3V
+
+A UHS session can leave the SD pads and SD18 regulator configured for
+1.8V. The power-off path disables card power and suspends the regulator,
+but does not restore their voltage selection.
+
+On the next power-up, this stale state remains until after the MMC core
+requests its initial signal voltage. Restore the SD pads and SD18 regulator
+to 3.3V before enabling card power, as the old rts5139 driver did.
+
+Tested: StarLite ADL with an RTS5129 tray reader; repeated 1.8V UHS
+        sessions, power cycles, and tray removal/reinsertion.
+Tested: StarFighter MTL with an RTS5129 trayless reader; repeated 1.8V
+        UHS sessions, power cycles, and card removal/reinsertion.
+Tested: Both systems re-enumerated the card after every cycle.",STABLE,0.0242,0.0156,0.9601,STABLE,0.0311,0.0458,0.9231,untagged_fix,
+85,de243c3dd2e57803e36efc5d2de98ae9a76434d2,2026-09-21 21:25:37+00:00,i3c,i3c: mipi-i3c-hci: Correct RESP_DATA_LENGTH to bits 15:0,63,"i3c: mipi-i3c-hci: Correct RESP_DATA_LENGTH to bits 15:0
+
+The I3C HCI Response Descriptor defines DATA_LENGTH in Bits[15:0],
+with Bits[23:16] reserved in all published HCI specification versions:
+v1.0 (Table 91) and v1.1/v1.2 (Section 8.5). However,
+RESP_DATA_LENGTH extracts Bits[21:0], incorrectly including six
+reserved bits.
+
+Update the mask to match the defined field width.
+
+No functional change is expected because compliant controllers return
+zero in reserved fields.",STABLE,0.1621,0.4052,0.4326,OTHER,0.4435,0.1867,0.3698,not_a_fix,
+86,e68dc36f8b1f893f2791cb1436d982fde5c2329f,2026-07-16 18:03:02+00:00,perf build,perf build: Fix a compiler error in util/libbfd.c,112,"perf build: Fix a compiler error in util/libbfd.c
+
+The bfd_boolean type was gone and converted to the standard bool type
+but we have some old code that uses the type.  It caused a failure in
+the build test.
+
+  util/libbfd.c: In function 'slurp_symtab':
+  util/libbfd.c:94:9: error: unknown type name 'bfd_boolean'
+     94 |         bfd_boolean dynamic = FALSE;
+        |         ^~~~~~~~~~~
+  util/libbfd.c:94:31: error: 'FALSE' undeclared (first use in this function)
+     94 |         bfd_boolean dynamic = FALSE;
+        |                               ^~~~~
+  util/libbfd.c:94:31: note: each undeclared identifier is reported only once for each function it appears in
+  util/libbfd.c:102:27: error: 'TRUE' undeclared (first use in this function)
+    102 |                 dynamic = TRUE;
+        |                           ^~~~
+
+Fix it with standard bool type and constants.",FIX,0.0277,0.9453,0.027,FIX,0.0271,0.9691,0.0038,untagged_fix,
+87,e7e09a8546a9e41a164378979471a4b4bd166bc7,2026-06-28 23:11:14+00:00,driver core,driver core: fix path of /sys/module in comment,20,"driver core: fix path of /sys/module in comment
+
+The comment wrongly references to /sys/modules directory instead of
+/sys/module. Fix it.",FIX,0.2424,0.7452,0.0124,FIX,0.1423,0.7352,0.1225,untagged_fix,
+88,ec9b4b2629c4f0754f011bf9e9283af940e80f3e,2026-06-17 20:08:44+00:00,drm/amd/display,drm/amd/display: Temp disable repeater FGCG as workaround,83,"drm/amd/display: Temp disable repeater FGCG as workaround
+
+[why & how]
+There is an issue that is seemingly limited to DCN42 where systems with
+IOMMU enabled will hang during reboot stress testing. The hang happens shortly
+after DCN PG exit happens and HUBP is programmed for the first flip, but before
+the first surface address is latched. Testing has shown that disabling
+DCCG_GLOBAL_FGCG_REP_DIS, HUBP_FGCG_REP_DIS, and DCFCLK_GATE_DIS can mask this
+issue.
+
+Disable FGCG for these three repeater bits to avoid issue while debug is on-going.",STABLE,0.0857,0.0321,0.8822,STABLE,0.2044,0.3238,0.4717,not_a_fix,
+89,ed267f783c0c283171e132bb660f8753b40a2660,2026-08-14 00:33:31+00:00,l2tp,l2tp: send netlink notifications in the tunnel's net namespace,248,"l2tp: send netlink notifications in the tunnel's net namespace
+
+l2tp_tunnel_notify() and l2tp_session_notify() use
+genlmsg_multicast_allns(), which delivers to listeners in every network
+namespace. l2tp is per-namespace, and a tunnel records the namespace it
+belongs to in tunnel->l2tp_net. Each event concerns one namespace, yet
+every namespace is told about it. A tunnel event carries the tunnel and
+peer tunnel ids, plus the socket's addresses with both ports for a UDP
+tunnel. A session event carries the session and peer session ids, the
+interface name, plus the L2TP cookies where those are set. A listener
+needs no privilege for any of this, because l2tp_multicast_group[]
+carries no flags and genl_bind() asks for no capability.
+
+The fix is to send to the tunnel's namespace with
+genlmsg_multicast_netns(). Commit [HASH] (""genetlink: make netns
+aware"") added both helpers and drew the line between them. The netns
+variant is for an object that lives in a namespace.
+
+I found this by auditing the tree's six genlmsg_multicast_allns() call
+sites for objects that live in a network namespace. Only the two l2tp
+ones do.
+
+I reproduced it on net at [HASH], in a virtual machine, with no
+real hardware involved. A process in the initial namespace, running as
+an ordinary user with an empty capability set, receives the create and
+delete events of a tunnel. The tunnel was set up inside an unprivileged
+user and network namespace. tools/testing/selftests/net/l2tp.sh passes
+before and after.
+
+On a container host, any local user and every other tenant can read a
+tenant's tunnel parameters.",FIX,0.0501,0.6502,0.2997,FIX,0.1287,0.8578,0.0135,untagged_fix,
+90,ee38469f88492df99e1d97f03aa40ecfd218934f,2026-06-10 14:35:01+00:00,nvme-fc,nvme-fc: Do not cancel requests in io target before it is initialized,157,"nvme-fc: Do not cancel requests in io target before it is initialized
+
+A new nvme-fc controller in CONNECTING state sees admin request timeout
+schedules ctrl->ioerr_work to abort inflight requests. This ends up
+calling __nvme_fc_abort_outstanding_ios() which aborts requests in both
+admin and io tagsets. In case fc_ctrl->tag_set was not initialized we
+see the warning below. This is because ctrl.queue_count is initialized
+early in nvme_fc_alloc_ctrl().
+
+nvme nvme0: NVME-FC{0}: starting error recovery Connectivity Loss
+INFO: trying to register non-static key.
+The code is fine but needs lockdep annotation, or maybe
+lpfc 0000:ab:00.0: queue 0 connect admin queue failed (-6).
+you didn't initialize this object before use?
+turning off the locking correctness validator.
+Workqueue: nvme-reset-wq nvme_fc_ctrl_ioerr_work [nvme_fc]
+Call Trace:
+ <TASK>
+ dump_stack_lvl+0x57/0x80
+ register_lock_class+0x567/0x580
+ __lock_acquire+0x330/0xb90
+ lock_acquire.part.0+0xad/0x210
+ blk_mq_tagset_busy_iter+0xf9/0xc00
+ __nvme_fc_abort_outstanding_ios+0x23f/0x320 [nvme_fc]
+ nvme_fc_ctrl_ioerr_work+0x172/0x210 [nvme_fc]
+ process_one_work+0x82c/0x1450
+ worker_thread+0x5ee/0xfd0
+ kthread+0x3a0/0x750
+ ret_from_fork+0x439/0x670
+ ret_from_fork_asm+0x1a/0x30
+ </TASK>
+
+Update the check in __nvme_fc_abort_outstanding_ios() confirm that io
+tagset was created before iterating over busy requests. Also make sure
+to cancel ctrl->ioerr_work before removing io tagset.",FIX,0.1217,0.8122,0.0661,FIX,0.0958,0.7227,0.1814,untagged_fix,
+91,f064aa93d84b730f2f0fe795305579dc71e41392,2026-09-22 07:21:06+00:00,md/raid5,md/raid5: reject invalid reshape disks in raid5_run(),28,"md/raid5: reject invalid reshape disks in raid5_run()
+
+Check disk count before dividing by data disks while assembling a
+reshape, otherwise too few disks can cause division by zero.",STABLE,0.0403,0.2103,0.7494,STABLE,0.0422,0.2487,0.709,untagged_fix,
+92,f33a24cc012d34f25bb9942681bd478a1757b806,2026-10-16 13:17:27+00:00,pinctrl,pinctrl: stm32: program the EXTI mux from .alloc instead of .activate,454,"pinctrl: stm32: program the EXTI mux from .alloc instead of .activate
+
+stm32_gpio_domain_activate() writes the EXTI interrupt multiplexer
+through a regmap obtained from the generic syscon driver. The irq core
+calls .activate from __setup_irq() with the raw desc->lock held, so this
+happens in a raw atomic section. regmap-mmio sets fast_io, and syscon
+does not ask for a raw spinlock, so the regmap is protected by a
+spinlock_t. On PREEMPT_RT that is a sleeping lock, which must not be
+taken there. lockdep reports it as soon as a GPIO interrupt is
+requested:
+
+ [ BUG: Invalid wait context ]
+ 7.1.13 #7 Not tainted
+ -----------------------------
+ kworker/u8:1/29 is trying to lock:
+ (syscon:117:(&syscon_config)->lock){....}-{3:3}, at: regmap_lock_spinlock
+ other info that might help us debug this:
+ context-{5:5}
+ 5 locks held by kworker/u8:1/29:
+  #0: ((wq_completion)async){+.+.}-{0:0}, at: process_one_work
+  #1: ((work_completion)(&entry->work)){+.+.}-{0:0}, at: process_one_work
+  #2: (&dev->mutex){....}-{4:4}, at: __device_attach_async_helper
+  #3: (&desc->request_mutex){+.+.}-{4:4}, at: __setup_irq
+  #4: (&irq_desc_lock_class){-...}-{2:2}, at: __setup_irq
+
+The driver was already aware of running in atomic context there: it uses
+the _in_atomic() hwspinlock primitives around the very same access. The
+syscon lock is the one lock in that section it does not control.
+
+Program the mux from .alloc instead, which runs in a sleepable context.
+That callback already owns this resource: it reserves the mux line in
+pctl->irqmux_map under irqmux_lock, so writing the value it just claimed
+is a natural fit, and the value only depends on the bank.
+
+Nothing requires the mux to be reprogrammed at interrupt startup time:
+the domain has no .deactivate, .free() only releases the irqmux_map bit
+without touching the registers.
+
+Keep the access inside the existing irqmux_lock section rather than
+after it. hwspin_lock_timeout_in_atomic() deliberately skips the local
+lock that the other hwspinlock modes take, so its caller is responsible
+for disabling preemption and for excluding other local contexts; every
+other hwspinlock user in this driver relies on bank->lock for that.
+irqmux_lock plays the same role here, and it also turns the mux
+reservation and the mux write into a single critical section. Nesting
+the regmap spinlock_t inside irqmux_lock, itself a spinlock_t, is what
+the wait-context checker expects.
+
+Note that this bounds the semaphore hold time on !PREEMPT_RT only. On
+PREEMPT_RT spinlock_t disables neither interrupts nor preemption, so the
+hardware semaphore can be held across a preemptible section and a
+coprocessor contending for it may poll for an unbounded time. That is
+not introduced here: bank->lock is a spinlock_t too, so every existing
+hwspinlock user in this driver behaves the same way on PREEMPT_RT.
+Removing that exposure requires the EXTI mux regmap to be raw-spinlock
+based, which the syscon core does not currently offer, and is left for a
+separate change.
+
+While moving the code, release the mux reservation when the hwspinlock
+cannot be taken, which the .activate callback had no way of doing.",FIX,0.1839,0.5364,0.2796,STABLE,0.1272,0.311,0.5618,untagged_fix,
+93,f39567cc92272f987c056d8c92f7c93f3fdf53ef,2026-10-09 08:18:37+00:00,media,media: i2c: imx576: select VIDEO_CCS_PLL to repair build error,19,"media: i2c: imx576: select VIDEO_CCS_PLL to repair build error
+
+or1k-linux-ld: drivers/media/i2c/imx576.o: in function `imx576_probe':
+drivers/media/i2c/imx576.c:612:(.text+0xf68): undefined reference to `ccs_pll_calculate'",FIX,0.0373,0.9184,0.0443,FIX,0.1608,0.7268,0.1124,untagged_fix,
+94,f3c6919207ebade88fe40377b6a8b69294b4d35f,2026-07-09 20:53:42+00:00,sched_ext,sched_ext: Fix typo in scx_bpf_dsq_insert() comment,31,"sched_ext: Fix typo in scx_bpf_dsq_insert() comment
+
+The comment for scx_bpf_dsq_insert() references ""@dsp_id"" in the
+description body, but the parameter is named ""@dsq_id"" in both the
+parameter list and the function signature.",FIX,0.2994,0.6676,0.033,OTHER,0.7014,0.2838,0.0148,untagged_fix,
+95,f5134d734770e657ba75d59645a54af362ef556f,2026-09-09 20:52:44+00:00,netlink,netlink: specs: handshake: type the remaining key serials s32,103,"netlink: specs: handshake: type the remaining key serials s32
+
+include/linux/key.h has ""typedef int32_t key_serial_t"" and commit
+[HASH] (""handshake: Fix sign of key_serial_t fields"") converted
+x509.cert and x509.privkey to s32, but accept.peer-identity,
+accept.keyring and done.remote-auth were left as u32 - the same
+quantity typed both ways inside one family, and a generated user space
+struct with __s32 cert next to __u32 keyring. All three come from
+key_serial_t storage in net/handshake/tlshd.c (treq->th_peerid[],
+treq->th_keyring), and special keyrings are legitimately negative
+(KEY_SPEC_PROCESS_KEYRING is -2).
+
+NLA_U32 and NLA_S32 have the same length and no range check here, so
+the only wire effect is how the value is printed.",FIX,0.4251,0.5458,0.029,FIX,0.2274,0.6981,0.0744,not_a_fix,
+96,f69294f2cf6f59693c62e2ef30ceaadbd17c1e6b,2026-07-08 02:57:48+00:00,arm64,arm64: dts: qcom: monaco: Reduce OS PDC DRV span to 0x10000,34,"arm64: dts: qcom: monaco: Reduce OS PDC DRV span to 0x10000
+
+The OS PDC DRV register window on monaco spans 0x10000 bytes. Reduce
+the size of the first reg entry from 0x30000 to 0x10000.",FIX,0.2542,0.6492,0.0965,OTHER,0.4519,0.3822,0.1659,not_a_fix,
+97,f8729a40ebcc94d164be8f154483a21669f3ab52,2026-07-22 16:02:18+00:00,wifi,wifi: ath11k: validate regulatory capability phy_id,57,"wifi: ath11k: validate regulatory capability phy_id
+
+ath11k_wmi_tlv_ext_hal_reg_caps() copies firmware regulatory
+capability records into soc->hal_reg_cap[] using reg_cap.phy_id as
+the destination index.  The loop count is bounded by num_phy, but the
+phy_id embedded in each record is not checked against the fixed
+MAX_RADIOS-sized destination array.
+
+Reject firmware records whose phy_id does not fit soc->hal_reg_cap[]
+before copying the parsed capability.",FIX,0.1295,0.6524,0.2181,OTHER,0.4339,0.4218,0.1443,untagged_fix,
+98,f883dbb64ca53f75d9006d1e73180c9d9ecfc9a2,2026-07-27 21:20:23+00:00,sched_ext,sched_ext: Make exit claiming lock-free,216,"sched_ext: Make exit claiming lock-free
+
+scx_claim_exit() claims descendants' exits by walking the subtree under
+scx_sched_lock, making exit claiming, and thus scx_error(), unusable from
+NMI and from under scx_sched_lock. However, kfuncs raising errors can run
+from NMI-attached BPF progs, the hardlockup handler runs in NMI, and
+scx_link_sched() wants to report failures under the lock.
+
+The walk does two things with different urgencies: ->aborting must be
+asserted synchronously to break IRQs-off dispatch-path live-locks, while the
+descendants' exit_kind claims can happen later. Split them: sweep ->aborting
+locklessly under RCU to unwedge the system and defer the locked
+SCX_EXIT_PARENT walk to a new irq_work, both of which are NMI-safe.
+
+The sweep stores each node's ->aborting and then reads its children list
+while scx_link_sched() inserts and then checks the parent's ->aborting, the
+two sides paired by full barriers - one side always sees the other. A link
+that sees ->aborting undoes its insert and fails. As the undo's
+list_del_rcu() leaves ->sibling non-empty, list_empty() can no longer
+identify a never-linked sched during teardown - add sch->linked instead.
+
+trace_sched_ext_exit can now fire from NMI and is called after the
+->aborting stores so that its callbacks don't hold up live-lock recovery.
+The exit backtrace is skipped for NMI exits as stack_trace_save()'s
+NMI-safety is arch-dependent and undocumented.
+
+v2: Move trace_sched_ext_exit() after the ->aborting stores (Andrea).",FIX,0.1894,0.5209,0.2897,FIX,0.3912,0.4444,0.1645,untagged_fix,
+99,f8d14b7bb0063bbbd86c0e4d73edb8cea7b362bc,2026-05-27 18:18:46+00:00,ACPICA,ACPICA: Fix NULL pointer dereference in acpi_ns_custom_package(),96,"ACPICA: Fix NULL pointer dereference in acpi_ns_custom_package()
+
+acpi_ns_custom_package() unconditionally dereferences the first element
+of the package to read the _BIX version number, without checking for
+NULL:
+
+    if ((*Elements)->Common.Type != ACPI_TYPE_INTEGER)
+
+When firmware returns a _BIX package whose first element is an
+unresolvable reference, ACPICA evaluates that entry to NULL.
+acpi_ns_remove_null_elements() does not strip NULL entries for
+ACPI_PTYPE_CUSTOM packages (fixed-position format would break if
+elements were shifted), so acpi_ns_custom_package() sees the NULL
+and causes a crash.
+
+Add a NULL check for the first element (version field) before
+dereferencing it. The caller then receives AE_AML_OPERAND_TYPE
+instead of crashing.",FIX,0.0455,0.588,0.3665,FIX,0.0101,0.7541,0.2358,untagged_fix,
+100,fd309860ef24558963b3d6461041373a7af2e41d,2026-08-17 06:00:32+00:00,ksmbd,ksmbd: preserve data during overlapping copy chunk,74,"ksmbd: preserve data during overlapping copy chunk
+
+Copying an overlapping range within the same file through
+do_splice_direct() can overwrite source data that has not yet been
+read. This corrupts the destination when the target range starts
+inside and after the source range.
+
+Handle overlapping ranges with a bounded temporary buffer. Copy from
+the end when the destination follows the source and from the beginning
+otherwise, providing memmove semantics without allocating the entire
+copy length.",STABLE,0.0298,0.0282,0.942,STABLE,0.0803,0.0241,0.8956,untagged_fix,

@@ -1,0 +1,101 @@
+audit_id,sha,llm_judgment,llm_reason
+1,002dcb3a893627fcedf12692063b80c720869ea5,untagged_fix,parsing ignored GTDTv3 size so subtables were walked wrongly
+2,0369a2619c50bab5e9ef33e13f1def0c8aca25e8,not_a_fix,removes a redundant check
+3,04a8e286bb2e3a0dc37980a8b7da76da339d1a88,untagged_fix,hardware quirk for a broken headset mic
+4,0ae44a20835e5cf37d03a83e70c92e92deda3703,untagged_fix,mountinfo pollers miss propagation changes
+5,0b8d2524716099ea4743fa65bc364f94b3106a31,untagged_fix,missing EOSP bit stalls downlink traffic
+6,0fa13b71c3303cc5fbb75ae215ccf2dec7efe19a,untagged_fix,swapped attribute numbers break YNL policy dumps
+7,12da4723b679374ed914dc79f1c33faae212811a,untagged_fix,racy selftest check gives spurious failures
+8,1a582e6e01744be5a70cdf77fa7ee8f19e6c3a5a,not_a_fix,refines the region-split heuristic; no broken behavior
+9,1d3964e29e53b02a7c61ed6d6e4aeccba3275ebc,not_a_fix,locking change so future drivers can rely on the instance lock
+10,1ff864af3cb70f081a4c3ea1ffe9daa8156da4d8,not_a_fix,per-SoC flag for new Tegra264 enablement
+11,242ebf4c51148d5202b9c57841082c44c4284082,untagged_fix,deleting a rule via another port corrupts hardware state
+12,2543fbb21642f740288e3c292cab03cd611f35a4,not_a_fix,wrong table value with no behavior change (theoretical)
+13,27f02d851410ece239f4024aae87143ed00f4354,unsure,defensive guard against a state that should not happen
+14,2be6ef9b349c883c87b5386e3361b523e2037a9f,untagged_fix,dma_buf memory leak
+15,2bebf2470af1a72f87754a5c7b21e86af32b9c8f,untagged_fix,unsigned requests accepted on signing-required sessions
+16,2c73cda8908f1275b0ecf81ae540a3bc2a90fc30,untagged_fix,build break with LLVM=1
+17,2ca47eed701b41c2962429c4dfe2134c49f7a1b3,not_a_fix,adds rust files to cscope/tags
+18,2d837b9961ec7ce46d1f1241a88d2b1f57e87f5a,not_a_fix,micro-optimization
+19,3366975818ebff2890d6f712c76acea3d0a81f3b,untagged_fix,non-zero MALL capabilities on hardware without MALL
+20,3713c74a1b0ad71b416345399d8a706c921cb47f,untagged_fix,resource leak on every bind/unbind
+21,400696d41b469610a260a6c8a532ccfc977c91fe,not_a_fix,kernel-doc warning
+22,435f359a23152b1185cf3d6acbc8b5383cf38a3d,untagged_fix,bandwidth probe reports impossible values
+23,440b83f5b733ac4e6f6e3f0706bd718879859d9d,not_a_fix,Kconfig help typo
+24,450d2495936614ccf22c7bdf103a956833f084d5,untagged_fix,laptop ID so the driver matches the hardware
+25,45640627e3ddc5f4d3a0d08618a596a8c65d48a5,untagged_fix,missing bounds checks on a firmware stream
+26,47386974699370c015feb3fd5c1e7b33f78fa6ae,not_a_fix,wrong macro name with the same value; no behavior change
+27,475df243ffcad579c9beb6fbd47b1f9ee1045b7c,untagged_fix,timeout too short causes spurious polling failures
+28,47f6311f8f523ed3671611e12f94e0cbb193861b,unsure,"""concurrency hardening""; no failure described"
+29,49d0307c55c4f713bf9515e6ef52ed0942cea27d,not_a_fix,comment fix
+30,4a8ad9828aa4a4bd4324c5b7b2d818f71bf34a9e,not_a_fix,message says hardening with no reachable bug
+31,4c1c2d2418c5395bf78b02d885112923e49e7f97,not_a_fix,scope restriction and refactor; the bad path errors out anyway
+32,4da7925c124a356fa2dcf45ff4defce19da9e56c,not_a_fix,UB with no current dereference (theoretical)
+33,4ef75fe998262d129d623289f0b2992654caa575,untagged_fix,newly allocated clusters expose stale disk data
+34,521b1587de93650950d59b59b058bf5c24230973,not_a_fix,silences a static-analysis warning; behavior preserved
+35,53637d9250df031946e17894dea149cefc4f9b92,untagged_fix,swapped chroma on PAL analog TV
+36,546f109fdbbca75684f1041a1193cb910004a289,not_a_fix,moves options to the lockless path (optimization)
+37,5c4923172dae6f4cc97567cf86a08e6f250a641d,not_a_fix,prepares for an upcoming build-time check
+38,5f677afc9567f311f34517560d0115cd956b2942,not_a_fix,RX metadata offset wrong but no in-tree consumer; mostly MCDMA feature
+39,5f882051efabaf19f9b4dbe4b50cee1d250ac19e,not_a_fix,preparatory change for proxy-exec with sched_ext
+40,66159dccf14dbaa786337a06d8a2c8f71b675c03,not_a_fix,log level change (trivial)
+41,6b722d1ec0384d2479ae453c994c6546c6093687,not_a_fix,removes an unused field
+42,6c98fd455ed507f82047816e07d5856db987cacd,not_a_fix,adds a missing attribute to a netlink spec
+43,6e69419ca6a4bfc3f3445ab139fd07a0e9cf74be,untagged_fix,heap buffer overflow found by fuzzing
+44,705390bdcf625d7cb573c6d001569b68be0d9755,untagged_fix,adrp parsing fails in perf disassembly
+45,7f1de03e31033590279e4f8fc01ddf2c5dcfab51,untagged_fix,stack overflow panic under KASAN
+46,82d9a2b45b170f0c52ac61e0e3e23f212cd065f0,untagged_fix,ignored clock-enable failure leaves a live handle and leaks a reference
+47,83cc6d88e37754f6ef3d7ce4a5c335688bab22b8,untagged_fix,resume reports success after regcache_sync fails
+48,8421a62085ec2d0be97b17ef66536344f472703e,untagged_fix,core_pattern race can run the wrong helper
+49,842870cdfa33b9191b46484a3264bd5126a90570,not_a_fix,enables BIG TCP for partial GSO (feature)
+50,8535c259c8fb9768cbba38d50273080bf071744b,not_a_fix,KCSAN annotation; no functional change
+51,8b40b1d24a6099fe9fac8e207d4cb04ab5e0baae,unsure,real 2-byte overread but the message calls it a precaution with no risk
+52,8b607d6f54b0049923369abecc9133b3c9fe10ca,not_a_fix,enables HDMI ALLM (feature)
+53,8b6bdbd77ea03b7fc3bfca873ba66363f2301a45,untagged_fix,mrproper leaves zerocopy-derive artifacts
+54,923e1cb4e525bb3d6dd9c72a2821f924794ef570,not_a_fix,no functional change; silences static analysis
+55,9cdfad5dd5529e1700f51feaed5e8a90044d7e35,untagged_fix,teardown order uses resources after they are freed
+56,9ecdac91ed43d836683d5daa467f4907405420e2,untagged_fix,alpha formats scan out opaque
+57,a273210687f255b12c2f6baf8f25ff80cdbb29ed,not_a_fix,removes dead NULL checks
+58,a2a27745350c7f2d142b3248e12fd3ba182f8766,untagged_fix,too few fence slots reserved under stress
+59,a5518ad7ef7dc1837258d37ba0a11dcb5d7ecaba,not_a_fix,advertises existing capabilities
+60,a76c24eb1f10366f128c621f876c20a13ae53489,not_a_fix,removes redundant printks
+61,add8469b3e0031a2e0243dd0d18c555cac8b7eea,untagged_fix,isoc frame-id checks wrong; some devices break on gaps
+62,aff152a02481c044ea5f52b08e16cc4fca893e64,untagged_fix,race corrupts the kcontrol IPC payload
+63,b18f0f8334e6d7e4ed4baf1f404658537659cb57,not_a_fix,adds a tree-checker validation (hardening)
+64,b21d9bf627dd4162dd485f5f8d7d0fbdd71a175e,not_a_fix,removes a duplicate macro
+65,b38f9b6ffdfc86d5aff36881d9e8028c79bc98c9,untagged_fix,reset event signalling fails on multi-GPU resets
+66,bae85cd758fe30b3837c6dcfc0572db34aecea45,untagged_fix,selftest pRNG used uninitialized
+67,c016587866e573fa8dff50c3bdae9734c4418099,untagged_fix,probe fails with -ENODATA on Denverton
+68,c0a10d0e0e0d35361d2c81e1192db66ba726475d,untagged_fix,TOCTOU race leaves inconsistent PCM state
+69,c396c883a9a8e3bda361d6463a9805427e3b170d,untagged_fix,hotplug can wedge DMCUB and the display stays dark
+70,c8459ee2fef502d6ef6c063751c33d9ac7943eab,untagged_fix,notifiers not unregistered on the failure path
+71,c847704619da45d5a161887afcfc3701ae18f971,untagged_fix,selftest fails to build on s390
+72,caaf6ccaec2744aa7ec82f78b05b316d9a8d1857,not_a_fix,dtbs_check warning
+73,cb776a03a53429aa59e25a8cbc3d1a48bd11afdb,untagged_fix,register access with clocks possibly off
+74,cbe408dba581755ad1279a487ec786d8927d778d,untagged_fix,integer overflow allows out-of-bounds access
+75,ce12a39bed483008683438962b3a605374e6f803,untagged_fix,cluster leaked when zeroing fails
+76,cf85f810f911234a06a4ef2439e8694b93b717fc,not_a_fix,no functional change
+77,d0ec95a8a4e79f2fd6063fc8932415db8c227689,not_a_fix,advertises SR-IOV for CoCo VMs (feature)
+78,d13d5d299c11b7bd3362d5692c56225d9e176664,untagged_fix,size underflow on malformed firmware TLVs
+79,d1c9f40f764ed2a91d2903c25d1962cf43afef89,not_a_fix,memory optimization; init value change is secondary
+80,d1fa82ef992bc18850d27bc0bdc7a5cd0821d7b3,untagged_fix,rb-tree corruption
+81,d4be5f6f9094c7c7e96b2fef6d030e23ce9211f3,untagged_fix,double-free of skb
+82,d785f7d92f197b72d496bbcf54a160cd54f00263,untagged_fix,stack buffer overflow from negative length
+83,daf55a381dca9bda12cc8c3a47605698f2d560e9,untagged_fix,mute LED quirk for a laptop
+84,ddbf084a77740dcb8f46fcd3625d9310d47e197a,untagged_fix,stale 1.8V state on card power-up
+85,de243c3dd2e57803e36efc5d2de98ae9a76434d2,not_a_fix,mask width fix with no functional change expected
+86,e68dc36f8b1f893f2791cb1436d982fde5c2329f,untagged_fix,perf build error
+87,e7e09a8546a9e41a164378979471a4b4bd166bc7,not_a_fix,comment fix
+88,ec9b4b2629c4f0754f011bf9e9283af940e80f3e,untagged_fix,workaround for a reboot hang
+89,ed267f783c0c283171e132bb660f8753b40a2660,untagged_fix,netlink events leak across network namespaces
+90,ee38469f88492df99e1d97f03aa40ecfd218934f,untagged_fix,abort path touches an uninitialized tagset
+91,f064aa93d84b730f2f0fe795305579dc71e41392,untagged_fix,division by zero with too few disks
+92,f33a24cc012d34f25bb9942681bd478a1757b806,untagged_fix,sleeping lock taken in atomic context on PREEMPT_RT
+93,f39567cc92272f987c056d8c92f7c93f3fdf53ef,untagged_fix,link error from a missing Kconfig select
+94,f3c6919207ebade88fe40377b6a8b69294b4d35f,not_a_fix,comment typo
+95,f5134d734770e657ba75d59645a54af362ef556f,not_a_fix,spec typing; only the printed value changes
+96,f69294f2cf6f59693c62e2ef30ceaadbd17c1e6b,unsure,reg window size corrected; impact not stated
+97,f8729a40ebcc94d164be8f154483a21669f3ab52,untagged_fix,firmware phy_id not bounds-checked before indexing
+98,f883dbb64ca53f75d9006d1e73180c9d9ecfc9a2,unsure,rework so errors can be raised from NMI; part fix and part design change
+99,f8d14b7bb0063bbbd86c0e4d73edb8cea7b362bc,untagged_fix,NULL pointer dereference
+100,fd309860ef24558963b3d6461041373a7af2e41d,untagged_fix,overlapping copy corrupts data
